@@ -254,7 +254,12 @@
   <nav id="menu" aria-label="ほかのゲーム"></nav>
   <div id="toast" role="status"></div>
 
-<script src="games/registry.js"></script>
+<script>
+  // ブラウザに古いファイルが残っていても、毎回最新の版を読み込むための目印
+  // （GitHub Pages はファイルを10分間ブラウザに保存させるので、更新がすぐ反映されないことがある）
+  window.FRESH = "v=" + Date.now();
+  document.write('<script src="games/registry.js?' + FRESH + '"><\/script>');
+</script>
 <script>
   // PC で確認しているときだけ、下書きゲーム（GitHub には送られない）を読み込む
   if (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname)) {
@@ -385,7 +390,8 @@
     const next = frame.cloneNode(false);
     next.removeAttribute("src");
     if (path) {
-      next.src = path;
+      // 毎回最新の版のゲームを開く（? の後ろの目印はゲームの動きには影響しない）
+      next.src = path + (path.includes("?") ? "&" : "?") + FRESH;
       // 読み込み後にキー入力がゲームに届くようフォーカス
       next.addEventListener("load", () => {
         try { next.contentWindow.focus(); } catch (_) {}

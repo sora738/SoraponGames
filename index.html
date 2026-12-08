@@ -47,6 +47,7 @@
     padding: 24px;
   }
   .card {
+    text-decoration: none;
     position: relative;
     background: #1e293b;
     border-radius: 16px;
@@ -140,6 +141,58 @@
   }
   #player iframe { flex: 1; border: none; width: 100%; display: block; }
   body.playing { overflow: hidden; }
+  /* スマホではボタンをアイコンだけにする */
+  @media (max-width: 560px) {
+    #player .bar .label { display: none; }
+    #player .bar button { padding: 10px 12px; font-size: 16px; }
+  }
+
+  /* ほかのゲームメニュー */
+  #menuBackdrop {
+    position: fixed; inset: 0; z-index: 20;
+    background: rgba(2, 6, 23, 0.6);
+    display: none;
+  }
+  #menuBackdrop.open { display: block; }
+  #menu {
+    position: fixed; z-index: 21;
+    top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+    right: max(12px, env(safe-area-inset-right));
+    width: min(320px, calc(100vw - 24px));
+    max-height: 70vh; overflow-y: auto;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 8px;
+    display: none;
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.6);
+  }
+  #menu.open { display: block; }
+  #menu h3 { margin: 6px 10px 8px; font-size: 13px; color: #94a3b8; font-weight: normal; }
+  #menu a {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px; border-radius: 10px;
+    color: inherit; text-decoration: none;
+  }
+  #menu a:hover, #menu a:focus-visible { background: #334155; outline: none; }
+  #menu a.current { background: #312e81; }
+  #menu a .e { font-size: 24px; width: 32px; text-align: center; }
+  #menu a .t { flex: 1; }
+  #menu a .now { font-size: 11px; color: #a5b4fc; }
+  #menu hr { border: none; border-top: 1px solid #334155; margin: 6px 0; }
+
+  /* お知らせ（リンクをコピーしました など） */
+  #toast {
+    position: fixed; z-index: 30;
+    left: 50%; bottom: max(24px, env(safe-area-inset-bottom));
+    transform: translate(-50%, 20px);
+    background: #f8fafc; color: #0f172a;
+    padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; font-weight: bold;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -152,12 +205,18 @@
 
   <div id="player" role="dialog" aria-modal="true">
     <div class="bar">
-      <button id="back">← もどる</button>
+      <button id="back" title="広場にもどる">←<span class="label"> 広場へ</span></button>
       <span class="title" id="playerTitle"></span>
-      <button id="reload">↻ やり直す</button>
+      <button id="share" title="このゲームのリンクを共有">🔗<span class="label"> リンク</span></button>
+      <button id="reload" title="やり直す">↻<span class="label"> やり直す</span></button>
+      <button id="menuBtn" title="ほかのゲーム" aria-haspopup="true" aria-expanded="false">☰<span class="label"> ほかのゲーム</span></button>
     </div>
-    <iframe id="frame" title="ゲーム" allow="fullscreen; autoplay; gamepad"></iframe>
+    <iframe id="frame" title="ゲーム" allow="fullscreen; autoplay; gamepad; clipboard-write; web-share"></iframe>
   </div>
+
+  <div id="menuBackdrop"></div>
+  <nav id="menu" aria-label="ほかのゲーム"></nav>
+  <div id="toast" role="status"></div>
 
 <script src="games/registry.js"></script>
 <script src="games/common.js"></script>
@@ -165,13 +224,30 @@
   const grid = document.getElementById("grid");
   const search = document.getElementById("search");
   const player = document.getElementById("player");
-  const frame = document.getElementById("frame");
+  let frame = document.getElementById("frame");
   const playerTitle = document.getElementById("playerTitle");
+  const menu = document.getElementById("menu");
+  const menuBtn = document.getElementById("menuBtn");
+  const menuBackdrop = document.getElementById("menuBackdrop");
+  const toastEl = document.getElementById("toast");
   let current = null;
 
   function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ゲームを直接開くためのリンク（例: https://…/sorapongames/#my-game）
+  function gameUrl(g) {
+    return location.href.split("#")[0] + "#" + encodeURIComponent(g.id);
+  }
+
+  let toastTimer;
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
   }
 
   function bestText(game) {
@@ -196,8 +272,9 @@
       return;
     }
     for (const g of list) {
-      const card = document.createElement("button");
+      const card = document.createElement("a");
       card.className = "card";
+      card.href = "#" + encodeURIComponent(g.id); // 長押しでリンクのコピーもできる
       card.style.setProperty("--c", g.color || "#6366f1");
       card.innerHTML = `
         <div class="icon">${escapeHtml(g.emoji || "🎮")}</div>
@@ -205,70 +282,164 @@
         <div class="desc">${escapeHtml(g.description)}</div>
         ${g.controls ? `<div class="controls">操作: ${escapeHtml(g.controls)}</div>` : ""}
         <div class="best">${bestText(g)}</div>`;
-      card.addEventListener("click", () => { location.hash = g.id; });
       grid.appendChild(card);
     }
   }
 
+  // ---- ほかのゲームメニュー ----
+  function renderMenu() {
+    const items = GAMES.map((g) => `
+      <a href="#${encodeURIComponent(g.id)}" data-id="${escapeHtml(g.id)}" class="${g === current ? "current" : ""}">
+        <span class="e">${escapeHtml(g.emoji || "🎮")}</span>
+        <span class="t">${escapeHtml(g.title)}</span>
+        ${g === current ? '<span class="now">プレイ中</span>' : ""}
+      </a>`).join("");
+    menu.innerHTML = `
+      <h3>ほかのゲーム</h3>
+      ${items}
+      <hr>
+      <a href="#" data-id=""><span class="e">🏠</span><span class="t">広場（一覧）にもどる</span></a>`;
+  }
+
+  function openMenu() {
+    renderMenu();
+    menu.classList.add("open");
+    menuBackdrop.classList.add("open");
+    menuBtn.setAttribute("aria-expanded", "true");
+  }
+  function closeMenu() {
+    menu.classList.remove("open");
+    menuBackdrop.classList.remove("open");
+    menuBtn.setAttribute("aria-expanded", "false");
+  }
+
+  menuBtn.addEventListener("click", () =>
+    menu.classList.contains("open") ? closeMenu() : openMenu());
+  menuBackdrop.addEventListener("click", closeMenu);
+  menu.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (!a) return;
+    e.preventDefault();
+    closeMenu();
+    const id = a.dataset.id;
+    if (!id) return closeGame();
+    switchGame(id);
+  });
+
+  // iframe の src を書き換えるとブラウザの履歴が増えて「戻る」がおかしくなるので、
+  // ゲームを開くたびに新しい iframe に差し替える
+  function loadFrame(path) {
+    const next = frame.cloneNode(false);
+    next.removeAttribute("src");
+    if (path) {
+      next.src = path;
+      // 読み込み後にキー入力がゲームに届くようフォーカス
+      next.addEventListener("load", () => {
+        try { next.contentWindow.focus(); } catch (_) {}
+      });
+    }
+    frame.replaceWith(next);
+    frame = next;
+  }
+
+  // ---- ゲームの開閉 ----
   // URL の #id に合わせてゲームを開閉する。
   // スマホの「戻る」ボタン/ジェスチャーでも一覧に戻れるようにするため。
   function syncWithHash() {
-    const g = GAMES.find((x) => x.id === location.hash.slice(1));
+    const id = decodeURIComponent(location.hash.slice(1));
+    const g = GAMES.find((x) => x.id === id);
     if (g) {
       if (current === g) return;
       current = g;
       playerTitle.textContent = `${g.emoji || "🎮"} ${g.title}`;
       document.title = `${g.title} - ミニゲーム広場`;
-      frame.src = g.path;
+      loadFrame(g.path);
       player.classList.add("open");
       document.body.classList.add("playing");
-    } else if (current) {
+      return;
+    }
+    if (id) {
+      // 存在しないゲームのリンクで来た場合
+      history.replaceState(null, "", location.pathname + location.search);
+      toast("ゲームが見つかりませんでした");
+    }
+    if (current) {
       current = null;
       player.classList.remove("open");
       document.body.classList.remove("playing");
-      frame.src = "about:blank";
+      loadFrame(null);
       document.title = "ミニゲーム広場";
+      closeMenu();
       render();
     }
   }
 
+  // ゲームからゲームへ移るときは履歴を増やさない
+  // （「広場へ」や端末の「戻る」で、すぐ一覧に戻れるように）
+  function switchGame(id) {
+    if (!current) { location.hash = id; return; }
+    history.replaceState(history.state, "", "#" + encodeURIComponent(id));
+    syncWithHash();
+  }
+
   function closeGame() {
     if (!current) return;
-    // 一覧から開いた場合は履歴を戻す。URL で直接開いた場合は hash を消す
+    // 一覧から開いた場合は履歴を戻す。リンクで直接開いた場合は hash を消す
     if (history.state && history.state.fromList) history.back();
     else { history.replaceState(null, "", location.pathname + location.search); syncWithHash(); }
   }
 
-  window.addEventListener("hashchange", (e) => {
-    // 一覧からカードを押して開いたことを記録しておく
+  window.addEventListener("hashchange", () => {
+    // 一覧から開いたことを記録しておく
     if (location.hash && !(history.state && history.state.fromList)) {
       history.replaceState({ fromList: true }, "");
     }
     syncWithHash();
   });
 
-  // iframe 読み込み後にキー入力がゲームに届くようフォーカス
-  frame.addEventListener("load", () => {
-    try { frame.contentWindow.focus(); } catch (_) {}
-  });
+  // ---- リンク共有 ----
+  async function shareCurrent() {
+    if (!current) return;
+    const url = gameUrl(current);
+    // スマホでは共有メニュー、PC ではクリップボードにコピー
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title: current.title, text: `${current.title} - ミニゲーム広場`, url });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return; // ユーザーがキャンセル
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("リンクをコピーしました");
+    } catch (_) {
+      prompt("このリンクをコピーしてください", url);
+    }
+  }
+
   document.getElementById("back").addEventListener("click", closeGame);
+  document.getElementById("share").addEventListener("click", shareCurrent);
   document.getElementById("reload").addEventListener("click", () => {
-    try { frame.contentWindow.location.reload(); }
-    catch (_) { frame.src = current ? current.path : "about:blank"; }
+    if (current) loadFrame(current.path);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeGame();
+    if (e.key !== "Escape") return;
+    if (menu.classList.contains("open")) closeMenu();
+    else closeGame();
   });
-  // ゲーム側からのメッセージ（記録更新・Esc）
+  // ゲーム側からのメッセージ（記録更新・Esc・ゲーム切り替え）
   window.addEventListener("message", (e) => {
-    if (!e.data) return;
-    if (e.data.type === "minigame:score") render();
-    if (e.data.type === "minigame:exit") closeGame();
+    const d = e.data;
+    if (!d || typeof d !== "object") return;
+    if (d.type === "minigame:score") render();
+    if (d.type === "minigame:exit") closeGame();
+    if (d.type === "minigame:open" && GAMES.some((g) => g.id === d.id)) switchGame(d.id);
   });
   search.addEventListener("input", render);
 
   render();
-  // 直接 #id 付きの URL で開かれた場合
+  // リンク（#id 付き）で直接開かれた場合
   if (location.hash) syncWithHash();
 </script>
 </body>

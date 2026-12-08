@@ -25,7 +25,10 @@
 
 <script src="../common.js"></script>
 <script>
-  const ID = "my-game"; // registry.js の id と同じにする
+  const ID = MiniGame.gameId; // フォルダ名が自動で入る（registry.js の id と同じにする）
+
+  // 広場に戻る: MiniGame.goHome()
+  // 別のゲームを開く: MiniGame.openGame("ゲームのid")
 
   document.getElementById("best").textContent = MiniGame.getBest(ID) ?? 0;
 

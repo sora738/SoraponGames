@@ -47,7 +47,16 @@
       if (inHub) window.parent.postMessage({ type: "minigame:open", id }, "*");
       else location.href = HUB_URL + "#" + encodeURIComponent(id);
     },
+
+    // 「ミニゲーム広場で開く」ボタンの表示・非表示（ゲームの画面と重なるときに使う）
+    // 例: プレイ中は MiniGame.showHomeButton(false)、タイトル画面で MiniGame.showHomeButton(true)
+    showHomeButton(show) {
+      homeButtonVisible = show;
+      if (homeButton) homeButton.style.display = show ? "" : "none";
+    },
   };
+  let homeButton = null;
+  let homeButtonVisible = true;
 
   // 長押しで出るメニューと文字選択を防ぐ（入力欄は除く）
   const isInput = (el) => el && el.closest && el.closest("input, textarea");
@@ -75,6 +84,8 @@
         "padding:8px 14px", "font:bold 13px sans-serif",
         "text-decoration:none", "backdrop-filter:blur(4px)",
       ].join(";");
+      if (!homeButtonVisible) a.style.display = "none";
+      homeButton = a;
       document.body.appendChild(a);
     };
     if (document.body) addButton();

@@ -90,6 +90,7 @@
     outline: none;
   }
   .card:active { transform: scale(0.97); }
+  .card .icon img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
   .card .icon {
     font-size: 48px;
     width: 72px; height: 72px;
@@ -204,6 +205,7 @@
   #menu a:hover, #menu a:focus-visible { background: #334155; outline: none; }
   #menu a.current { background: #312e81; }
   #menu a .e { font-size: 24px; width: 32px; text-align: center; }
+  #menu a .e img { width: 28px; height: 28px; border-radius: 7px; display: block; margin: 0 auto; }
   #menu a .t { flex: 1; }
   #menu a .now { font-size: 11px; color: #a5b4fc; }
   #menu hr { border: none; border-top: 1px solid #334155; margin: 6px 0; }
@@ -277,6 +279,12 @@
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  // アイコン: icon（画像のパス）があれば画像、なければ emoji
+  function iconHtml(g) {
+    if (g.icon) return `<img src="${escapeHtml(g.icon)}" alt="" loading="lazy">`;
+    return escapeHtml(g.emoji || "🎮");
+  }
+
   // ゲームを直接開くためのリンク（例: https://…/sorapongames/#my-game）
   function gameUrl(g) {
     return location.href.split("#")[0] + "#" + encodeURIComponent(g.id);
@@ -317,7 +325,7 @@
       card.href = "#" + encodeURIComponent(g.id); // 長押しでリンクのコピーもできる
       card.style.setProperty("--c", g.color || "#6366f1");
       card.innerHTML = `
-        <div class="icon">${escapeHtml(g.emoji || "🎮")}</div>
+        <div class="icon">${iconHtml(g)}</div>
         <h2>${escapeHtml(g.title)}${g.draft ? ' <span class="draft-badge">下書き</span>' : ""}</h2>
         <div class="desc">${escapeHtml(g.description)}</div>
         ${g.controls ? `<div class="controls">操作: ${escapeHtml(g.controls)}</div>` : ""}
@@ -330,7 +338,7 @@
   function renderMenu() {
     const items = GAMES.map((g) => `
       <a href="#${encodeURIComponent(g.id)}" data-id="${escapeHtml(g.id)}" class="${g === current ? "current" : ""}">
-        <span class="e">${escapeHtml(g.emoji || "🎮")}</span>
+        <span class="e">${iconHtml(g)}</span>
         <span class="t">${escapeHtml(g.title)}${g.draft ? ' <span class="draft-badge">下書き</span>' : ""}</span>
         ${g === current ? '<span class="now">プレイ中</span>' : ""}
       </a>`).join("");

@@ -27,10 +27,10 @@
     --hh:50px; /* ゲーム画面の上の茶色いバーの高さ */
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;overflow:hidden}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
   body{
     font-family:var(--mincho);color:var(--ink);
-    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     /* 木の机 */
     background:
       repeating-linear-gradient(92deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px),
@@ -325,6 +325,7 @@
 <div id="tool"></div>
 <div id="banner"><span id="bannerText"></span></div>
 
+<!-- ミニゲーム広場用（広場の自己ベスト一覧・「広場で開く」ボタン）。単体で使うときはこの1行を消す -->
 <script src="../common.js"></script>
 <script>
 (() => {
@@ -362,11 +363,30 @@
   ];
   const TIME_LIMIT = 45000;
   const GRADE_SPEED = 1.5; // 採点演出の速度倍率
-  // ミニゲーム広場の共通機能（自己ベストの保存など）。単体で開いたときは無くても動く
+  // ================== 自己ベスト ==================
+  // このゲーム単体で保存する。ミニゲーム広場に載せたとき（common.js があるとき）は広場にも知らせる
   const MG = window.MiniGame || null;
-  // 広場の中で開いているときは、上の余白（ノッチ分）は広場のバー側で取っているので不要
-  if (MG && window.parent !== window) document.documentElement.style.setProperty('--sat', '0px');
-  const GAME_ID = (MG && MG.gameId) || 'kan-marksheet';
+  const GAME_ID = 'kan-marksheet';
+  const BEST_KEY = 'minigame:best:' + GAME_ID; // 広場と同じ保存名（同じサイトなら記録を共有できる）
+  function getBest() {
+    try { const v = localStorage.getItem(BEST_KEY); return v === null ? null : Number(v); }
+    catch (e) { return null; }
+  }
+  // 記録を保存し、新記録なら true を返す
+  function saveBest(score) {
+    if (MG) return MG.submit(GAME_ID, score); // 広場の一覧の自己ベストも更新される
+    const prev = getBest();
+    const isRecord = prev === null || score > prev;
+    try { if (isRecord) localStorage.setItem(BEST_KEY, String(score)); } catch (e) {}
+    return isRecord;
+  }
+
+  // 広場などの中（iframe）で開いているときは、上の余白（ノッチ分）は外側で取っているので不要
+  if (window.parent !== window) document.documentElement.style.setProperty('--sat', '0px');
+
+  // 長押しで文字が選択される・メニューが出るのを防ぐ
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
 
   // 点数別コメント（min点以上で該当。上から順に判定し、候補からランダムに1つ表示）
   const COMMENTS = [
@@ -682,12 +702,9 @@
     $('#rDev').textContent = dev.toFixed(1);
     $('#rCmt').textContent = list[Math.random() * list.length | 0];
     // 自己ベストを保存（初回は「新記録」を出さない）
-    let bestHtml = '';
-    if (MG) {
-      const prev = MG.getBest(GAME_ID);
-      const isRecord = MG.submit(GAME_ID, total);
-      bestHtml = `自己ベスト ${MG.getBest(GAME_ID)}点${isRecord && prev !== null ? '<em>新記録！</em>' : ''}`;
-    }
+    const prev = getBest();
+    const isRecord = saveBest(total);
+    const bestHtml = `自己ベスト ${getBest() ?? total}点${isRecord && prev !== null ? '<em>新記録！</em>' : ''}`;
     $('#rBest').innerHTML = bestHtml;
     state.phase = 'done';
     openResult();

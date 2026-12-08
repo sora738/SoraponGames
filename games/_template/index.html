@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<!-- スマホで拡大・縮小されないようにする -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>ゲーム名</title>
+<link rel="stylesheet" href="../common.css" />
+</head>
+<body>
+  <!--
+    新しいゲームを作るときは、このフォルダ（_template）を丸ごとコピーして
+    フォルダ名をゲームの id（例: my-game）に変えてください。
+  -->
+  <h1>ゲーム名</h1>
+  <div class="hud">
+    <span>スコア <b id="score">0</b></span>
+    <span>ベスト <b id="best">0</b></span>
+  </div>
+
+  <!-- ここにゲームの画面を作る（canvas でも HTML でもOK） -->
+  <canvas id="c" width="360" height="360"></canvas>
+
+  <button class="btn" id="finish">（例）ゲーム終了</button>
+
+<script src="../common.js"></script>
+<script>
+  const ID = "my-game"; // registry.js の id と同じにする
+
+  document.getElementById("best").textContent = MiniGame.getBest(ID) ?? 0;
+
+  // ゲームが終わったら記録を保存する
+  document.getElementById("finish").addEventListener("click", () => {
+    const score = 0; // ← 実際のスコアを入れる
+    const isRecord = MiniGame.submit(ID, score);
+    // 小さいほど良い記録の場合: MiniGame.submit(ID, score, { lowerIsBetter: true });
+    document.getElementById("best").textContent = MiniGame.getBest(ID);
+    if (isRecord) alert("新記録！");
+  });
+</script>
+</body>
+</html>

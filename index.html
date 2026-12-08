@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<!-- ホーム画面に追加したとき、アプリのように全画面で開く -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="ミニゲーム広場" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<title>ミニゲーム広場</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #0f172a; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: radial-gradient(circle at top, #1e1b4b, #0f172a 60%) no-repeat;
+    color: #e2e8f0;
+    font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header { text-align: center; padding: 40px 16px 8px; }
+  header h1 { margin: 0; font-size: clamp(28px, 8vw, 40px); letter-spacing: 2px; }
+  header p { margin: 8px 0 0; color: #94a3b8; }
+  .search {
+    display: block;
+    margin: 20px auto 0;
+    width: min(360px, 100%);
+    padding: 12px 16px;
+    border-radius: 999px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: inherit;
+    font-size: 16px; /* 16px 未満だと iPhone で入力時に勝手に拡大される */
+  }
+  main {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .card {
+    position: relative;
+    background: #1e293b;
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+  }
+  .card:hover, .card:focus-visible {
+    transform: translateY(-4px);
+    border-color: var(--c);
+    box-shadow: 0 10px 30px -10px var(--c);
+    outline: none;
+  }
+  .card:active { transform: scale(0.97); }
+  .card .icon {
+    font-size: 48px;
+    width: 72px; height: 72px;
+    display: grid; place-items: center;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--c) 25%, transparent);
+  }
+  .card h2 { margin: 4px 0 0; font-size: 20px; }
+  .card .desc { color: #94a3b8; font-size: 14px; flex: 1; }
+  .card .controls { color: #64748b; font-size: 12px; }
+  .card .best {
+    font-size: 13px;
+    color: #facc15;
+    border-top: 1px solid #334155;
+    padding-top: 8px;
+  }
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #64748b;
+    padding: 48px 16px;
+    line-height: 1.8;
+  }
+  .empty .big { font-size: 56px; }
+
+  /* スマホ: 2列のコンパクトなカード */
+  @media (max-width: 560px) {
+    header { padding-top: 28px; }
+    main {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 16px 12px;
+    }
+    .card { padding: 14px; gap: 6px; }
+    .card .icon { font-size: 36px; width: 56px; height: 56px; border-radius: 12px; }
+    .card h2 { font-size: 16px; }
+    .card .desc { font-size: 12px; }
+    .card .controls { display: none; }
+    .card .best { font-size: 12px; }
+  }
+
+  /* ゲーム表示用オーバーレイ */
+  #player {
+    position: fixed; inset: 0;
+    background: #0f172a;
+    display: none;
+    flex-direction: column;
+    z-index: 10;
+  }
+  #player.open { display: flex; }
+  #player .bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    background: #020617;
+    border-bottom: 1px solid #1e293b;
+  }
+  #player .bar button {
+    background: #334155; color: #e2e8f0;
+    border: none; border-radius: 8px;
+    padding: 10px 14px; font-size: 14px; cursor: pointer;
+    white-space: nowrap;
+  }
+  #player .bar button:hover { background: #475569; }
+  #player .bar .title {
+    font-weight: bold; flex: 1;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #player iframe { flex: 1; border: none; width: 100%; display: block; }
+  body.playing { overflow: hidden; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎮 ミニゲーム広場</h1>
+    <p>遊びたいゲームを選んでね</p>
+    <input class="search" id="search" type="search" placeholder="ゲームを検索…" />
+  </header>
+  <main id="grid"></main>
+
+  <div id="player" role="dialog" aria-modal="true">
+    <div class="bar">
+      <button id="back">← もどる</button>
+      <span class="title" id="playerTitle"></span>
+      <button id="reload">↻ やり直す</button>
+    </div>
+    <iframe id="frame" title="ゲーム" allow="fullscreen; autoplay; gamepad"></iframe>
+  </div>
+
+<script src="games/registry.js"></script>
+<script src="games/common.js"></script>
+<script>
+  const grid = document.getElementById("grid");
+  const search = document.getElementById("search");
+  const player = document.getElementById("player");
+  const frame = document.getElementById("frame");
+  const playerTitle = document.getElementById("playerTitle");
+  let current = null;
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function bestText(game) {
+    const best = MiniGame.getBest(game.id);
+    return `🏆 ${escapeHtml(game.scoreLabel || "ベスト")}: ${best === null ? "—" : best}`;
+  }
+
+  function render() {
+    grid.innerHTML = "";
+    if (GAMES.length === 0) {
+      grid.innerHTML = '<div class="empty"><div class="big">🕹️</div>まだゲームがありません<br>近日公開！</div>';
+      search.style.display = "none";
+      return;
+    }
+    search.style.display = "";
+    const q = search.value.trim().toLowerCase();
+    const list = GAMES.filter((g) =>
+      (g.title + (g.description || "")).toLowerCase().includes(q)
+    );
+    if (list.length === 0) {
+      grid.innerHTML = '<p class="empty">見つかりませんでした</p>';
+      return;
+    }
+    for (const g of list) {
+      const card = document.createElement("button");
+      card.className = "card";
+      card.style.setProperty("--c", g.color || "#6366f1");
+      card.innerHTML = `
+        <div class="icon">${escapeHtml(g.emoji || "🎮")}</div>
+        <h2>${escapeHtml(g.title)}</h2>
+        <div class="desc">${escapeHtml(g.description)}</div>
+        ${g.controls ? `<div class="controls">操作: ${escapeHtml(g.controls)}</div>` : ""}
+        <div class="best">${bestText(g)}</div>`;
+      card.addEventListener("click", () => { location.hash = g.id; });
+      grid.appendChild(card);
+    }
+  }
+
+  // URL の #id に合わせてゲームを開閉する。
+  // スマホの「戻る」ボタン/ジェスチャーでも一覧に戻れるようにするため。
+  function syncWithHash() {
+    const g = GAMES.find((x) => x.id === location.hash.slice(1));
+    if (g) {
+      if (current === g) return;
+      current = g;
+      playerTitle.textContent = `${g.emoji || "🎮"} ${g.title}`;
+      document.title = `${g.title} - ミニゲーム広場`;
+      frame.src = g.path;
+      player.classList.add("open");
+      document.body.classList.add("playing");
+    } else if (current) {
+      current = null;
+      player.classList.remove("open");
+      document.body.classList.remove("playing");
+      frame.src = "about:blank";
+      document.title = "ミニゲーム広場";
+      render();
+    }
+  }
+
+  function closeGame() {
+    if (!current) return;
+    // 一覧から開いた場合は履歴を戻す。URL で直接開いた場合は hash を消す
+    if (history.state && history.state.fromList) history.back();
+    else { history.replaceState(null, "", location.pathname + location.search); syncWithHash(); }
+  }
+
+  window.addEventListener("hashchange", (e) => {
+    // 一覧からカードを押して開いたことを記録しておく
+    if (location.hash && !(history.state && history.state.fromList)) {
+      history.replaceState({ fromList: true }, "");
+    }
+    syncWithHash();
+  });
+
+  // iframe 読み込み後にキー入力がゲームに届くようフォーカス
+  frame.addEventListener("load", () => {
+    try { frame.contentWindow.focus(); } catch (_) {}
+  });
+  document.getElementById("back").addEventListener("click", closeGame);
+  document.getElementById("reload").addEventListener("click", () => {
+    try { frame.contentWindow.location.reload(); }
+    catch (_) { frame.src = current ? current.path : "about:blank"; }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeGame();
+  });
+  // ゲーム側からのメッセージ（記録更新・Esc）
+  window.addEventListener("message", (e) => {
+    if (!e.data) return;
+    if (e.data.type === "minigame:score") render();
+    if (e.data.type === "minigame:exit") closeGame();
+  });
+  search.addEventListener("input", render);
+
+  render();
+  // 直接 #id 付きの URL で開かれた場合
+  if (location.hash) syncWithHash();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;   /* スマホの引っ張って更新・バウンドを防ぐ */
+  touch-action: manipulation;  /* ダブルタップ拡大を防ぐ */
+}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+h1 { margin: 0; font-size: 24px; }
+.hud {
+  display: flex;
+  gap: 24px;
+  font-size: 16px;
+  color: #94a3b8;
+}
+.hud b { color: #f8fafc; font-size: 20px; }
+.hint { color: #64748b; font-size: 13px; text-align: center; }
+button.btn {
+  background: #6366f1;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-size: 16px;
+  cursor: pointer;
+}
+button.btn:hover { background: #4f46e5; }
+canvas {
+  background: #020617;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #1e293b;
+  max-width: 100%;
+  touch-action: none;
+}
+.overlay-msg {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  background: rgba(2, 6, 23, 0.75);
+  font-size: 22px;
+  text-align: center;
+  z-index: 100;
+}
+.overlay-msg.show { display: flex; }
+.overlay-msg .big { font-size: 36px; font-weight: bold; }
+.record { color: #facc15; font-weight: bold; }

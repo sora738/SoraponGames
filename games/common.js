@@ -7,10 +7,11 @@
   const HUB_URL = scriptSrc ? new URL(hubPath, scriptSrc).href : "../../";
   const inHub = window.parent !== window;
 
-  // このゲームの id（games/<id>/index.html のフォルダ名）
-  const parts = location.pathname.split("/").filter(Boolean);
-  const gi = parts.lastIndexOf("games");
-  const GAME_ID = gi >= 0 && parts[gi + 1] ? decodeURIComponent(parts[gi + 1]) : null;
+  // このゲームの id（games/<id>/index.html のフォルダ名）。広場のページでは null
+  const gamesBase = scriptSrc ? new URL("./", scriptSrc).href : null; // …/games/
+  const here = location.href.split("#")[0].split("?")[0];
+  const rest = gamesBase && here.startsWith(gamesBase) ? here.slice(gamesBase.length) : "";
+  const GAME_ID = rest.includes("/") ? decodeURIComponent(rest.split("/")[0]) : null;
 
   window.MiniGame = {
     hubUrl: HUB_URL,
@@ -55,7 +56,7 @@
 
   // ゲームのファイルを直接開いたときは「広場へ」ボタンを表示する
   // （広場の中で開いているときは、広場側のバーがあるので出さない）
-  if (!inHub) {
+  if (!inHub && GAME_ID) {
     const addButton = () => {
       const a = document.createElement("a");
       a.href = HUB_URL + (GAME_ID ? "#" + encodeURIComponent(GAME_ID) : "");

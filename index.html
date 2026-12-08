@@ -79,6 +79,12 @@
   .card h2 { margin: 4px 0 0; font-size: 20px; }
   .card .desc { color: #94a3b8; font-size: 14px; flex: 1; }
   .card .controls { color: #64748b; font-size: 12px; }
+  .draft-badge {
+    display: inline-block; vertical-align: middle;
+    font-size: 11px; font-weight: bold;
+    color: #0f172a; background: #fbbf24;
+    padding: 2px 8px; border-radius: 999px; margin-left: 4px;
+  }
   .card .best {
     font-size: 13px;
     color: #facc15;
@@ -219,6 +225,12 @@
   <div id="toast" role="status"></div>
 
 <script src="games/registry.js"></script>
+<script>
+  // PC で確認しているときだけ、下書きゲーム（GitHub には送られない）を読み込む
+  if (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname)) {
+    document.write('<script src="games/registry.local.js"><\/script>');
+  }
+</script>
 <script src="games/common.js"></script>
 <script>
   const grid = document.getElementById("grid");
@@ -231,6 +243,11 @@
   const menuBackdrop = document.getElementById("menuBackdrop");
   const toastEl = document.getElementById("toast");
   let current = null;
+
+  // 下書きゲームを一覧の先頭に追加（PC で確認しているときだけ読み込まれる）
+  if (Array.isArray(window.DRAFT_GAMES)) {
+    GAMES.unshift(...DRAFT_GAMES.map((g) => ({ ...g, draft: true })));
+  }
 
   function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -278,7 +295,7 @@
       card.style.setProperty("--c", g.color || "#6366f1");
       card.innerHTML = `
         <div class="icon">${escapeHtml(g.emoji || "🎮")}</div>
-        <h2>${escapeHtml(g.title)}</h2>
+        <h2>${escapeHtml(g.title)}${g.draft ? ' <span class="draft-badge">下書き</span>' : ""}</h2>
         <div class="desc">${escapeHtml(g.description)}</div>
         ${g.controls ? `<div class="controls">操作: ${escapeHtml(g.controls)}</div>` : ""}
         <div class="best">${bestText(g)}</div>`;
@@ -291,7 +308,7 @@
     const items = GAMES.map((g) => `
       <a href="#${encodeURIComponent(g.id)}" data-id="${escapeHtml(g.id)}" class="${g === current ? "current" : ""}">
         <span class="e">${escapeHtml(g.emoji || "🎮")}</span>
-        <span class="t">${escapeHtml(g.title)}</span>
+        <span class="t">${escapeHtml(g.title)}${g.draft ? ' <span class="draft-badge">下書き</span>' : ""}</span>
         ${g === current ? '<span class="now">プレイ中</span>' : ""}
       </a>`).join("");
     menu.innerHTML = `

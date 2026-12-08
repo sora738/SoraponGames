@@ -31,6 +31,16 @@ MiniGame.goHome();             // 広場（一覧）に戻る
 MiniGame.openGame("other-id"); // 別のゲームを開く
 ```
 
+## 作りかけのゲーム（下書き）
+
+作りかけのゲームは GitHub に送らないようにできます。
+
+- フォルダ名を `_` から始める（例: `games/_my-game/`）と、`git add .` をしても GitHub に送られません
+- 登録は `games/registry.js` ではなく `games/registry.local.js` に書きます。このファイルも GitHub に送られません
+- PC で `index.html` を開くと、下書きは「下書き」マーク付きで一覧に出ます。公開中のサイトには出ません
+
+完成したら、フォルダ名と id の `_` を取り、登録を `registry.js` に移して push すれば公開されます。
+
 ## ゲームを投稿する
 
 1. `games/_template` フォルダを丸ごとコピーして、フォルダ名をゲームの id にします（例: `games/my-game`）

@@ -1,0 +1,7 @@
+# 下書き（作りかけ）のゲーム: フォルダ名が _ で始まるものは GitHub に送らない
+games/_*/
+# ただしひな形は公開する
+!games/_template/
+
+# 下書きゲームの登録リスト（PC で確認するときだけ使う）
+games/registry.local.js

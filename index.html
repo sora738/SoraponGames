@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="ミニゲーム広場" />
+<meta name="apple-mobile-web-app-title" content="そらぽんのゲームコーナー" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
-<title>ミニゲーム広場</title>
+<title>そらぽんのゲームコーナー</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* ページ全体は固定して動かさない（上下にスライドする・引っ張ると伸びるのを防ぐ）。
@@ -46,7 +46,7 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   header { text-align: center; padding: 40px 16px 8px; }
-  header h1 { margin: 0; font-size: clamp(28px, 8vw, 40px); letter-spacing: 2px; }
+  header h1 { margin: 0; font-size: clamp(20px, 6.2vw, 40px); letter-spacing: 1px; white-space: nowrap; }
   header p { margin: 8px 0 0; color: #94a3b8; }
   .search {
     display: block;
@@ -232,8 +232,7 @@
 <body>
   <div id="home">
   <header>
-    <h1>🎮 ミニゲーム広場</h1>
-    <p>遊びたいゲームを選んでね</p>
+    <h1>🎮 そらぽんのゲームコーナー</h1>
     <input class="search" id="search" type="search" placeholder="ゲームを検索…" />
   </header>
   <main id="grid"></main>
@@ -411,7 +410,7 @@
       if (current === g) return;
       current = g;
       playerTitle.textContent = `${g.emoji || "🎮"} ${g.title}`;
-      document.title = `${g.title} - ミニゲーム広場`;
+      document.title = `${g.title} - そらぽんのゲームコーナー`;
       loadFrame(g.path);
       player.classList.add("open");
       document.body.classList.add("playing");
@@ -427,7 +426,7 @@
       player.classList.remove("open");
       document.body.classList.remove("playing");
       loadFrame(null);
-      document.title = "ミニゲーム広場";
+      document.title = "そらぽんのゲームコーナー";
       closeMenu();
       render();
     }
@@ -463,7 +462,7 @@
     // スマホでは共有メニュー、PC ではクリップボードにコピー
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ title: current.title, text: `${current.title} - ミニゲーム広場`, url });
+        await navigator.share({ title: current.title, text: `${current.title} - そらぽんのゲームコーナー`, url });
         return;
       } catch (e) {
         if (e.name === "AbortError") return; // ユーザーがキャンセル

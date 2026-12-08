@@ -1,6 +1,6 @@
 {
-  "name": "ミニゲーム広場",
-  "short_name": "ミニゲーム",
+  "name": "そらぽんのゲームコーナー",
+  "short_name": "ゲームコーナー",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

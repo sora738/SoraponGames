@@ -24,6 +24,7 @@
     --red:#e0262b;
     --hand:'Yomogi','Klee One','Comic Sans MS',cursive;
     --mincho:'Zen Old Mincho','Yu Mincho','Hiragino Mincho ProN',serif;
+    --hh:50px; /* ゲーム画面の上の茶色いバーの高さ */
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden}
@@ -69,24 +70,24 @@
 
   /* ========== ゲーム画面 ========== */
   #game header{
-    position:absolute;left:0;right:0;top:0;height:calc(68px + var(--sat));padding-top:var(--sat) !important;z-index:20;
+    position:absolute;left:0;right:0;top:0;height:calc(var(--hh) + var(--sat));padding-top:var(--sat) !important;z-index:20;
     display:flex;align-items:center;gap:12px;padding:0 12px;
     background:linear-gradient(#6d4322,#5a361b);color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.4);
   }
   #timer{display:flex;flex-direction:column;gap:4px;flex:1;max-width:340px}
   #timer .t{font-size:15px;font-weight:700}
-  #timer .t b{font-size:30px;font-family:var(--hand);margin:0 2px}
+  #timer .t b{font-size:26px;font-family:var(--hand);margin:0 2px}
   #timer.hurry .t b{color:#ff6b6b;animation:blink .5s steps(2) infinite}
   @keyframes blink{50%{opacity:.4}}
   #timer .bar{height:6px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden}
   #timer .bar i{display:block;height:100%;width:100%;background:#ffd34d;transform-origin:left}
   #timer.hurry .bar i{background:#ff5252}
   #tray{margin-left:8px !important;
-    margin-left:auto;width:96px;height:56px;border-radius:6px;border:none;cursor:pointer;
+    margin-left:auto;width:80px;height:42px;border-radius:6px;border:none;cursor:pointer;
     background:linear-gradient(#3e2612,#2f1c0c);box-shadow:inset 0 2px 6px rgba(0,0,0,.6);
     display:flex;align-items:center;justify-content:center;position:relative;padding:0;
   }
-  #tray svg{width:84px;height:44px;transition:transform .2s}
+  #tray svg{width:72px;height:36px;transition:transform .2s}
   #tray:active svg{transform:scale(.9)}
   #tray .lbl{position:absolute;bottom:-1px;right:4px;font-size:9px;color:#d9c3a5}
 
@@ -95,14 +96,22 @@
     background:transparent;border:1.5px solid rgba(243,230,211,.6);border-radius:6px;padding:6px 8px;
   }
   #quitBtn:active{background:rgba(255,255,255,.15)}
+  /* 採点済みの解答用紙を見ているとき: タイマーと道具の代わりに見出しと「結果にもどる」 */
+  #reviewLbl{display:none;flex:1;font-size:15px;font-weight:700}
+  #toResultBtn{
+    display:none;flex:none;font-size:13px;font-weight:700;color:#5a361b;cursor:pointer;
+    background:#ffd34d;border:none;border-radius:6px;padding:8px 10px;margin-left:8px;
+  }
+  #game.reviewing #timer, #game.reviewing #tray{display:none}
+  #game.reviewing #reviewLbl, #game.reviewing #toResultBtn{display:block}
   .q-head{display:flex;gap:8px;align-items:flex-start}
   .q-main{flex:1;min-width:0}
   .fig{flex:none;width:84px;margin:0 0 6px;border:1.2px solid var(--ink);background:#fff;text-align:center;padding:4px 4px 2px}
   .fig svg{width:100%;height:auto;display:block}
   .fig figcaption{font-size:11px;border-top:1px solid #bbb;margin-top:2px;padding-top:1px}
   #paperWrap{
-    position:absolute;left:0;right:0;top:calc(68px + var(--sat));bottom:0;overflow-y:auto;overflow-x:hidden;
-    -webkit-overflow-scrolling:touch;padding:18px 10px calc(60px + env(safe-area-inset-bottom));
+    position:absolute;left:0;right:0;top:calc(var(--hh) + var(--sat));bottom:0;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;padding:14px 10px calc(150px + env(safe-area-inset-bottom)); /* 下は右下の道具と重ならないよう広めに */
   }
   #paper{
     position:relative;max-width:560px;margin:0 auto;background:var(--paper);
@@ -110,7 +119,7 @@
     box-shadow:0 2px 0 #e9e4d4,0 4px 0 #ddd6c2,0 12px 26px rgba(0,0,0,.45);
     background-image:linear-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:100% 28px;
   }
-  .playing #paper, .playing #paperWrap{cursor:none}
+  .playing .bubble{cursor:pointer}
   .paper-title{text-align:center;margin:0 0 4px;font-size:22px;font-weight:900;letter-spacing:.15em}
   .paper-sub{text-align:center;font-size:12px;color:#666;margin-bottom:12px}
   .headtbl{width:100%;border-collapse:collapse;margin-bottom:6px}
@@ -119,29 +128,37 @@
   .headtbl td.name{white-space:nowrap;font-family:var(--hand);font-size:clamp(17px,5.4vw,26px);color:#3a3a3a;letter-spacing:.1em}
   .headtbl td.total{width:128px;position:relative;text-align:right;font-size:14px;vertical-align:bottom}
   #totalVal{position:absolute;left:0;right:22px;top:-12px;text-align:center;font-family:var(--hand);color:var(--red);font-size:64px;line-height:1.3}
-  #stats{display:none;margin:10px 0 6px;padding:14px 12px 16px;border:2px solid var(--red);border-radius:6px;background:#fff8f6;color:var(--red);font-family:var(--hand);text-align:center}
-  #stats.show{display:block;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
-  #stats .big{font-size:18px;line-height:1}
-  #stats .big b{font-size:clamp(72px,22vw,104px);margin:0 6px;line-height:1.05}
-  #stats .big small{font-size:20px;color:#a33}
-  #stats .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
-  #stats .tile{background:#fff;border:1.5px solid #f0b4b4;border-radius:6px;padding:6px 4px 8px}
-  #stats .tile .k{font-size:16px;color:#a33}
-  #stats .tile .v{font-size:clamp(40px,12vw,54px);line-height:1.1}
-  #stats .tile .v small{font-size:18px;margin-left:2px}
-  #stats .cmt{font-size:clamp(20px,5.6vw,26px);line-height:1.4;padding:10px 8px;border-top:1.5px dashed #f0b4b4;border-bottom:1.5px dashed #f0b4b4;color:#c21d22}
-  #stats .btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
-  #stats .btns button{font-size:18px;font-weight:700;padding:11px 22px;border-radius:8px;border:2px solid var(--ink);background:#fff;cursor:pointer;font-family:var(--mincho)}
-  #stats .btns button.main{background:var(--red);color:#fff;border-color:var(--red)}
-  /* 後で中身を入れる空き枠（X投稿ボタン・広告） */
-  .slot{position:relative;margin:12px auto 0;border:1.5px dashed #c9b9a6;border-radius:6px;background:rgba(0,0,0,.02)}
-  .slot:empty::after{content:attr(data-label);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#b3a18c;font-family:sans-serif}
-  #shareSlot{min-height:52px;max-width:320px}
-  #adSlot{min-height:100px;max-width:320px}
   @keyframes pop{from{transform:scale(.6);opacity:0}}
-  /* 自己ベスト（ミニゲーム広場の記録） */
-  #stats .best{font-size:18px;margin:6px 0 2px;color:#a33}
-  #stats .best em{font-style:normal;background:var(--red);color:#fff;padding:1px 8px;border-radius:4px;font-size:15px;margin-left:4px}
+
+  /* ========== 結果発表画面 ========== */
+  #result{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #result.active{animation:fadein .4s ease-out}
+  @keyframes fadein{from{opacity:0}}
+  .result-card{
+    position:relative;max-width:420px;margin:calc(24px + var(--sat)) auto calc(24px + env(safe-area-inset-bottom));
+    width:calc(100% - 28px);background:var(--paper);border-radius:4px;padding:20px 18px 22px;text-align:center;
+    box-shadow:0 2px 0 #e9e4d4,0 4px 0 #ddd6c2,0 14px 28px rgba(0,0,0,.45);
+    color:var(--red);font-family:var(--hand);animation:pop .5s cubic-bezier(.2,1.6,.4,1);
+  }
+  .result-card .r-title{font-family:var(--mincho);color:var(--ink);font-size:22px;font-weight:900;letter-spacing:.3em;margin-bottom:8px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+  .result-card .big{font-size:18px;line-height:1}
+  .result-card .big b{font-size:clamp(72px,22vw,104px);margin:0 6px;line-height:1.05}
+  .result-card .big small{font-size:20px;color:#a33}
+  .result-card .best{font-size:18px;margin:6px 0 2px;color:#a33;min-height:1.3em}
+  .result-card .best em{font-style:normal;background:var(--red);color:#fff;padding:1px 8px;border-radius:4px;font-size:15px;margin-left:4px}
+  .result-card .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
+  .result-card .tile{background:#fff;border:1.5px solid #f0b4b4;border-radius:6px;padding:6px 4px 8px}
+  .result-card .tile .k{font-size:16px;color:#a33}
+  .result-card .tile .v{font-size:clamp(40px,12vw,54px);line-height:1.1}
+  .result-card .tile .v small{font-size:18px;margin-left:2px}
+  .result-card .cmt{font-size:clamp(20px,5.6vw,26px);line-height:1.4;padding:10px 8px;border-top:1.5px dashed #f0b4b4;border-bottom:1.5px dashed #f0b4b4;color:#c21d22}
+  .result-card .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .result-card .btns button{font-size:17px;font-weight:700;padding:11px 8px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;font-family:var(--mincho)}
+  .result-card .btns button.main{grid-column:1 / -1;font-size:20px;background:var(--red);color:#fff;border-color:var(--red)}
+  /* あとで中身を入れるための余白（今は空。X投稿ボタン・広告） */
+  .space{margin:14px auto 0;max-width:320px}
+  #shareSlot{min-height:52px}
+  #adSlot{min-height:100px}
 
   .notice{font-size:11.5px;color:#555;border:1px solid #aaa;padding:6px 8px;margin:10px 0 16px;line-height:1.6}
 
@@ -167,9 +184,10 @@
   .bubble .num{position:relative;font-size:12px;color:var(--sheet);font-family:sans-serif;line-height:1}
   .bubble svg{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);pointer-events:none}
   .bubble path{fill:none;stroke:#2c2c30;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1}
-  .bubble.filled path{animation:draw .34s linear forwards}
-  .bubble.filled svg{animation:darken .34s forwards}
-  .bubble.erasing svg{animation:erase .35s forwards}
+  /* 道具がマークの場所に着いてから（.11秒後）塗る・消す */
+  .bubble.filled path{animation:draw .34s linear .11s forwards}
+  .bubble.filled svg{animation:darken .34s .11s forwards}
+  .bubble.erasing svg{animation:erase .35s .11s forwards}
   .bubble.answer{outline:2px solid var(--red);outline-offset:2px}
   @keyframes draw{to{stroke-dashoffset:0}}
   @keyframes darken{from{opacity:.75}to{opacity:.95}}
@@ -198,13 +216,19 @@
   .endmark{text-align:right;font-size:12px;color:#666;margin-top:10px}
 
   /* 持っている道具 */
-  #tool{position:fixed;left:0;top:0;z-index:50;pointer-events:none;width:84px;height:84px;display:none;will-change:transform}
-  .playing #tool{display:block}
-  #tool svg{width:100%;height:100%;transform-origin:0 100%}
+  /* 持っている道具（解答中は右下で持っていて、マークするときはその場所まで動いて書く・消す） */
+  #tool{position:fixed;left:0;top:0;z-index:50;pointer-events:none;width:120px;height:120px;display:none;will-change:transform;
+    filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+  #game.playing ~ #tool{display:block} /* #tool は #game の外（後ろ）にあるので ~ で指定 */
+  #tool svg{width:100%;height:100%;overflow:visible;transform-origin:0 100%}
   #tool.scrib svg{animation:scrib .34s linear}
   #tool.rub svg{animation:rub .35s linear}
-  @keyframes scrib{0%,100%{transform:translate(0,0)}15%{transform:translate(6px,-3px)}30%{transform:translate(-2px,2px)}45%{transform:translate(7px,-1px)}60%{transform:translate(-1px,3px)}75%{transform:translate(6px,1px)}90%{transform:translate(0,2px)}}
-  @keyframes rub{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-5px,0) rotate(-4deg)}50%{transform:translate(5px,0) rotate(3deg)}75%{transform:translate(-4px,0) rotate(-3deg)}}
+  #tool.swap svg{animation:swap .25s ease-out}
+  /* 鉛筆: 左右にゴシゴシ動かしながら上から下へ塗る */
+  @keyframes scrib{0%{transform:translate(-9px,-5px)}12%{transform:translate(9px,-5px)}25%{transform:translate(-9px,-2px)}37%{transform:translate(9px,-2px)}50%{transform:translate(-9px,1px)}62%{transform:translate(9px,1px)}75%{transform:translate(-9px,4px)}87%{transform:translate(8px,4px)}100%{transform:translate(0,0)}}
+  /* 消しゴム: 左右にこする */
+  @keyframes rub{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-8px,0) rotate(-5deg)}40%{transform:translate(8px,0) rotate(4deg)}60%{transform:translate(-8px,0) rotate(-4deg)}80%{transform:translate(7px,0) rotate(3deg)}}
+  @keyframes swap{from{transform:translate(20px,20px) scale(.7);opacity:0}}
   .crumb{position:fixed;width:5px;height:3px;background:#e9a9b3;border-radius:2px;pointer-events:none;z-index:40;animation:crumb .6s ease-in forwards}
   @keyframes crumb{to{transform:translate(var(--dx),26px) rotate(160deg);opacity:0}}
 
@@ -273,11 +297,36 @@
       <div class="t">残り<b id="timeNum">45</b>秒</div>
       <div class="bar"><i id="timeBar"></i></div>
     </div>
+    <div id="reviewLbl">採点済みの解答用紙</div>
     <button id="quitBtn">タイトルへ</button>
     <button id="tray" aria-label="道具を持ちかえる"></button>
+    <button id="toResultBtn">結果にもどる</button>
   </header>
   <div id="paperWrap">
     <div id="paper"></div>
+  </div>
+</section>
+
+<!-- ========== 結果発表画面 ========== -->
+<section id="result" class="screen">
+  <div class="result-card">
+    <div class="r-title">結果発表</div>
+    <div class="big">得点<b id="rTotal">0</b><small>／100点</small></div>
+    <div class="best" id="rBest"></div>
+    <div class="tiles">
+      <div class="tile"><div class="k">平均点</div><div class="v" id="rMean"></div></div>
+      <div class="tile"><div class="k">偏差値</div><div class="v" id="rDev"></div></div>
+    </div>
+    <div class="cmt" id="rCmt"></div>
+    <!-- X に投稿するボタン用の余白（今は空） -->
+    <div class="space" id="shareSlot"></div>
+    <div class="btns">
+      <button class="main" id="againBtn">もう一度</button>
+      <button id="sheetBtn">解答用紙を見る</button>
+      <button id="titleBtn">タイトルへ</button>
+    </div>
+    <!-- 広告用の余白（今は空） -->
+    <div class="space" id="adSlot"></div>
   </div>
 </section>
 
@@ -323,6 +372,8 @@
   const GRADE_SPEED = 1.5; // 採点演出の速度倍率
   // ミニゲーム広場の共通機能（自己ベストの保存など）。単体で開いたときは無くても動く
   const MG = window.MiniGame || null;
+  // 広場の中で開いているときは、上の余白（ノッチ分）は広場のバー側で取っているので不要
+  if (MG && window.parent !== window) document.documentElement.style.setProperty('--sat', '0px');
   const GAME_ID = (MG && MG.gameId) || 'kan-marksheet';
 
   // 点数別コメント（min点以上で該当。上から順に判定し、候補からランダムに1つ表示）
@@ -364,21 +415,37 @@
   })();
 
   // ================== SVG 素材 ==================
+  // 手で持っている鉛筆・消しゴム（120×120。芯／消しゴムの角が TOOL_ANCHOR の位置）
+  const SKIN = 'fill="#f6c9a3" stroke="#b97f55" stroke-width="1.6" stroke-linejoin="round"';
+  const SLEEVE = 'fill="#3d5fa8" stroke="#2a427a" stroke-width="1.6" stroke-linejoin="round"';
   const PENCIL_SVG = `
-    <svg viewBox="0 0 84 84"><g transform="translate(2,82) rotate(-48)">
-      <polygon points="0,0 16,-6.5 16,6.5" fill="#f2d3a6"/>
-      <polygon points="0,0 6,-2.4 6,2.4" fill="#333"/>
-      <rect x="16" y="-6.5" width="72" height="13" fill="#f1b52a"/>
-      <rect x="16" y="-2" width="72" height="1.6" fill="rgba(255,255,255,.4)"/>
-      <rect x="88" y="-7" width="9" height="14" fill="#c9c9c9"/>
-      <rect x="97" y="-6.5" width="12" height="13" rx="2" fill="#f39aa6"/>
+    <svg viewBox="0 0 120 120"><g transform="translate(2,118) rotate(-50)">
+      <path d="M96 -30 L140 -34 L146 32 L102 34 Z" ${SLEEVE}/>
+      <path d="M44 4 C46 26 70 38 92 34 C110 30 118 16 116 0 C114 -14 100 -22 82 -20 L56 -14 Z" ${SKIN}/>
+      <polygon points="0,0 18,-7 18,7" fill="#f2d3a6"/>
+      <polygon points="0,0 7,-2.7 7,2.7" fill="#333"/>
+      <rect x="18" y="-7" width="82" height="14" fill="#f1b52a"/>
+      <rect x="18" y="-2.2" width="82" height="1.8" fill="rgba(255,255,255,.4)"/>
+      <rect x="100" y="-7.5" width="8" height="15" fill="#c9c9c9"/>
+      <path d="M28 -9 C28 -15 34 -16 38 -15 L70 -12 C76 -11 76 -2 70 -2 L36 -3 C31 -3 28 -5 28 -9 Z" ${SKIN}/>
+      <path d="M34 7 C34 3 40 2 44 3 L66 8 C72 10 70 18 64 17 L42 14 C37 13 34 11 34 7 Z" ${SKIN}/>
+      <path d="M76 -18 C86 -20 92 -12 88 -4 M84 -24 C94 -24 100 -14 96 -6" fill="none" stroke="#b97f55" stroke-width="1.4" stroke-linecap="round"/>
     </g></svg>`;
   const ERASER_SVG = `
-    <svg viewBox="0 0 84 84"><g transform="translate(4,80) rotate(-38)">
-      <rect x="0" y="-26" width="64" height="26" rx="3" fill="#fbfbfb" stroke="#bbb" stroke-width="1"/>
-      <rect x="16" y="-26" width="40" height="26" fill="#2f6fc4"/>
-      <text x="36" y="-9.5" font-size="9" fill="#fff" text-anchor="middle" font-family="sans-serif" font-weight="700">KESU</text>
+    <svg viewBox="0 0 120 120"><g transform="translate(4,114) rotate(-32)">
+      <path d="M56 -74 L96 -90 L116 -44 L76 -30 Z" ${SLEEVE}/>
+      <path d="M6 -24 C0 -50 24 -66 50 -64 C76 -62 92 -48 88 -30 C86 -20 72 -18 60 -22 Z" ${SKIN}/>
+      <rect x="0" y="-28" width="66" height="28" rx="3" fill="#fbfbfb" stroke="#bbb" stroke-width="1"/>
+      <rect x="17" y="-28" width="40" height="28" fill="#2f6fc4"/>
+      <text x="37" y="-10" font-size="9" fill="#fff" text-anchor="middle" font-family="sans-serif" font-weight="700">KESU</text>
+      <rect x="12" y="-38" width="13" height="18" rx="6.5" ${SKIN}/>
+      <rect x="25" y="-40" width="13" height="19" rx="6.5" ${SKIN}/>
+      <rect x="38" y="-40" width="13" height="19" rx="6.5" ${SKIN}/>
+      <rect x="51" y="-37" width="12" height="17" rx="6" ${SKIN}/>
+      <rect x="-5" y="-34" width="13" height="22" rx="6.5" ${SKIN}/>
     </g></svg>`;
+  // 道具の先の位置（120×120 の中）。鉛筆は芯の先、消しゴムは下の角
+  const TOOL_ANCHOR = { pencil: [2, 118], eraser: [32, 97] };
   const TRAY_PENCIL = `<svg viewBox="0 0 120 30"><g transform="translate(8,15)">
       <polygon points="0,0 16,-6.5 16,6.5" fill="#f2d3a6"/><polygon points="0,0 6,-2.4 6,2.4" fill="#333"/>
       <rect x="16" y="-6.5" width="72" height="13" fill="#f1b52a"/><rect x="88" y="-7" width="9" height="14" fill="#c9c9c9"/>
@@ -455,7 +522,6 @@
         <th>氏名</th><td class="name">佐藤　勘太郎</td>
         <th>得点</th><td class="total"><span id="totalVal"></span>点</td>
       </tr></table>
-      <div id="stats"></div>
       <div class="notice">【注意】解答はマークシートの○を鉛筆で塗りつぶすこと。訂正は右上の消しゴムで行うこと。問題文を読んでも答えはわからない。勘を信じよ。</div>`;
     state.exam.forEach((d, di) => {
       const max = d.pts * d.qs.length;
@@ -486,14 +552,39 @@
     tray.innerHTML = (t === 'pencil' ? TRAY_ERASER : TRAY_PENCIL) + `<span class="lbl">${t === 'pencil' ? '消しゴム' : '鉛筆'}</span>`;
   }
 
-  function moveTool(x, y) {
-    tool.style.transform = `translate3d(${x}px, ${y - 84}px, 0)`;
+  // 道具の先（鉛筆の芯・消しゴムの角）を (x, y) に動かす。ms はかける時間
+  function moveTool(x, y, ms = 0) {
+    const [ax, ay] = TOOL_ANCHOR[state.tool];
+    tool.style.transition = ms ? `transform ${ms}ms ease-out` : 'none';
+    tool.style.transform = `translate3d(${x - ax}px, ${y - ay}px, 0)`;
   }
 
+  // 右下で道具を持っている位置にもどす
+  function restTool(ms = 220) {
+    moveTool(innerWidth - 104, innerHeight - 22, ms);
+  }
+  addEventListener('resize', () => { if (state.phase === 'play' && !toolBusy) restTool(0); });
+
   function animTool(cls) {
-    tool.classList.remove('scrib', 'rub');
+    tool.classList.remove('scrib', 'rub', 'swap');
     void tool.offsetWidth;
     tool.classList.add(cls);
+  }
+
+  // マークの場所まで道具を動かして書く／消す → 終わったら右下にもどす
+  let toolTimer = 0, toolBusy = false;
+  const TOOL_MOVE_MS = 110; // CSS の .11s（塗り始めの遅れ）と合わせる
+  function useToolAt(x, y, cls, ms) {
+    clearTimeout(toolTimer);
+    toolBusy = true;
+    moveTool(x, y, TOOL_MOVE_MS);
+    toolTimer = setTimeout(() => {
+      animTool(cls);
+      toolTimer = setTimeout(() => {
+        toolBusy = false;
+        if (state.phase === 'play') restTool();
+      }, ms);
+    }, TOOL_MOVE_MS);
   }
 
   function crumbs(x, y) {
@@ -509,33 +600,32 @@
   }
 
   // ================== 入力 ==================
-  document.addEventListener('pointermove', e => {
-    if (state.phase === 'play' && e.pointerType === 'mouse') moveTool(e.clientX, e.clientY);
-  });
-  document.addEventListener('pointerdown', e => {
-    if (state.phase === 'play' && !e.target.closest('#tray')) moveTool(e.clientX, e.clientY);
-  });
-
   paper.addEventListener('click', e => {
     const b = e.target.closest('.bubble');
     if (!b || state.phase !== 'play') return;
-    moveTool(e.clientX, e.clientY);
+    // マークの真ん中に道具を持っていく
+    const r = b.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
     if (state.tool === 'pencil') {
       if (b.classList.contains('filled')) return;
       b.classList.add('filled');
-      animTool('scrib');
+      useToolAt(x, y, 'scrib', 360);
     } else {
       if (!b.classList.contains('filled') || b.classList.contains('erasing')) return;
       b.classList.add('erasing');
-      animTool('rub');
-      crumbs(e.clientX, e.clientY);
-      setTimeout(() => b.classList.remove('filled', 'erasing'), 360);
+      useToolAt(x, y, 'rub', 370);
+      setTimeout(() => crumbs(x, y + 6), TOOL_MOVE_MS + 120);
+      setTimeout(() => b.classList.remove('filled', 'erasing'), TOOL_MOVE_MS + 360);
     }
   });
 
   tray.addEventListener('click', () => {
     if (state.phase !== 'play') return;
+    clearTimeout(toolTimer);
+    toolBusy = false;
     setTool(state.tool === 'pencil' ? 'eraser' : 'pencil');
+    restTool(0);
+    animTool('swap');
   });
 
   // ================== 進行 ==================
@@ -553,11 +643,13 @@
     renderPaper();
     setTool('pencil');
     $('#start').classList.remove('active');
+    $('#result').classList.remove('active');
+    $('#game').classList.remove('reviewing');
     $('#game').classList.add('active');
     if (MG) MG.showHomeButton(false); // プレイ中はタイマーと重なるので隠す
     wrap.scrollTop = 0;
     updateTimer(TIME_LIMIT);
-    moveTool(innerWidth - 110, innerHeight - 30);
+    restTool(0);
     state.phase = 'ready';
     await banner('はじめ！', 900);
     if (run !== state.run) return;
@@ -597,7 +689,7 @@
     $('#game').classList.remove('playing');
     $('#submitBtn').disabled = true;
     // 塗りかけのアニメが終わるのを待つ
-    await sleep(380);
+    await sleep(520);
     if (run !== state.run) return;
     await banner(timeUp ? 'そこまで！<small>鉛筆を置いてください</small>' : '提出しました<small>採点します…</small>', 1000);
     if (run !== state.run) return;
@@ -641,45 +733,58 @@
     wrap.scrollTo({ top: 0, behavior: 'smooth' });
     if (!await wait(700, run)) return;
     writeRed($('#totalVal'), total);
-    if (!await wait(1000, run)) return;
-    showStats(total);
-    state.phase = 'done';
+    // 用紙の一番上に点数を書いたのを見せてから、結果発表画面へ
+    if (!await wait(1400, run)) return;
+    showResult(total);
   }
 
-  function showStats(total) {
+  // ================== 結果発表画面 ==================
+  function showResult(total) {
     const dev = 50 + 10 * (total - STATS.mean) / STATS.sd;
     const list = COMMENTS.find(c => total >= c.min).list;
-    const cmt = list[Math.random() * list.length | 0];
+    $('#rTotal').textContent = total;
+    $('#rMean').innerHTML = `${STATS.mean.toFixed(1)}<small>点</small>`;
+    $('#rDev').textContent = dev.toFixed(1);
+    $('#rCmt').textContent = list[Math.random() * list.length | 0];
     // 自己ベストを保存（初回は「新記録」を出さない）
     let bestHtml = '';
     if (MG) {
       const prev = MG.getBest(GAME_ID);
       const isRecord = MG.submit(GAME_ID, total);
-      bestHtml = `<div class="best">自己ベスト ${MG.getBest(GAME_ID)}点${isRecord && prev !== null ? '<em>新記録！</em>' : ''}</div>`;
+      bestHtml = `自己ベスト ${MG.getBest(GAME_ID)}点${isRecord && prev !== null ? '<em>新記録！</em>' : ''}`;
     }
-    const st = $('#stats');
-    st.innerHTML = `
-      <div class="big">得点<b>${total}</b><small>／100点</small></div>
-      ${bestHtml}
-      <div class="tiles">
-        <div class="tile"><div class="k">平均点</div><div class="v">${STATS.mean.toFixed(1)}<small>点</small></div></div>
-        <div class="tile"><div class="k">偏差値</div><div class="v">${dev.toFixed(1)}</div></div>
-      </div>
-      <div class="cmt">${cmt}</div>
-      <div class="slot" id="shareSlot" data-label="Xに投稿ボタン（予定地）"></div>
-      <div class="btns"><button class="main" id="againBtn">もう一度</button><button id="titleBtn">タイトルへ</button></div>
-      <div class="slot" id="adSlot" data-label="広告枠（320×100）"></div>`;
-    st.classList.add('show');
-    $('#againBtn').addEventListener('click', () => { $('#game').classList.remove('active'); startGame(); });
-    $('#titleBtn').addEventListener('click', goTitle);
+    $('#rBest').innerHTML = bestHtml;
+    state.phase = 'done';
+    openResult();
   }
+
+  function openResult() {
+    $('#game').classList.remove('active', 'reviewing');
+    $('#result').classList.add('active');
+    $('#result').scrollTop = 0;
+  }
+
+  // 採点済みの解答用紙を見る
+  function openSheet() {
+    state.phase = 'review';
+    $('#result').classList.remove('active');
+    $('#game').classList.add('active', 'reviewing');
+    wrap.scrollTop = 0;
+  }
+
+  $('#againBtn').addEventListener('click', () => { $('#result').classList.remove('active'); startGame(); });
+  $('#sheetBtn').addEventListener('click', openSheet);
+  $('#titleBtn').addEventListener('click', goTitle);
+  $('#toResultBtn').addEventListener('click', () => { state.phase = 'done'; openResult(); });
 
   function goTitle() {
     state.run++;
     state.phase = 'start';
     cancelAnimationFrame(state.raf);
+    clearTimeout(toolTimer);
     $('#banner').classList.remove('show');
-    $('#game').classList.remove('active', 'playing');
+    $('#game').classList.remove('active', 'playing', 'reviewing');
+    $('#result').classList.remove('active');
     $('#start').classList.add('active');
     if (MG) MG.showHomeButton(true);
   }

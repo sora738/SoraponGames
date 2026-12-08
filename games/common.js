@@ -49,6 +49,11 @@
     },
   };
 
+  // 長押しで出るメニューと文字選択を防ぐ（入力欄は除く）
+  const isInput = (el) => el && el.closest && el.closest("input, textarea");
+  document.addEventListener("contextmenu", (e) => { if (!isInput(e.target)) e.preventDefault(); });
+  document.addEventListener("selectstart", (e) => { if (!isInput(e.target)) e.preventDefault(); });
+
   // ゲーム中に Esc を押したら広場に戻る
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && inHub) MiniGame.goHome();

@@ -4,39 +4,52 @@
 //   {
 //     id: "my-game",                     // フォルダ名と同じにする（半角英数字とハイフン）
 //     title: "マイゲーム",
+//     title_en: "My Game",               // 英語の名前（English を選んだときに表示）
 //     emoji: "🎯",                        // カードに表示するアイコン（icon がないとき）
 //     icon: "games/my-game/icon.png",     // アイコン画像（任意。あれば emoji より優先）
 //     description: "ゲームの説明文",
+//     description_en: "Game description", // 英語の説明文
 //     controls: "タップ",                  // 操作方法
+//     controls_en: "Tap",
 //     path: "games/my-game/index.html",
 //     color: "#3b82f6",                   // カードのテーマ色
 //     scoreLabel: "ハイスコア",
+//     scoreLabel_en: "High score",
 //     lowerIsBetter: false,               // 手数・タイムなど小さいほど良いなら true
 //   },
 //
+// _en の項目がないときは、English でも日本語のまま表示されます。
 // 上に追加したものほど一覧の上に表示されます。
 
 window.GAMES = [
   {
     id: "girigiri-crossing",
     title: "ぎりぎり横断歩道",
+    title_en: "Last-Second Crossing",
     emoji: "🚶",
     icon: "games/girigiri-crossing/icon-192.png",
     description: "青信号が赤に変わる瞬間に、ぎりぎりで渡りきれ！",
+    description_en: "Make it across right as the green light turns red!",
     controls: "タップ",
+    controls_en: "Tap",
     path: "games/girigiri-crossing/index.html",
     color: "#f97316",
     scoreLabel: "自己ベスト",
+    scoreLabel_en: "Best",
   },
   {
     id: "kan-marksheet",
     title: "勘でマークシート",
+    title_en: "Guess the Bubbles",
     emoji: "✏️",
     icon: "games/kan-marksheet/icon-192.png",
     description: "制限時間45秒。答えは毎回ランダム。たよれるのは勘だけ。",
+    description_en: "45 seconds. Random answers every time. All you have is your gut.",
     controls: "タップ",
+    controls_en: "Tap",
     path: "games/kan-marksheet/index.html",
     color: "#e0262b",
     scoreLabel: "自己ベスト",
+    scoreLabel_en: "Best",
   },
 ];

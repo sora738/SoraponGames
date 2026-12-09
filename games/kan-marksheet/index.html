@@ -246,12 +246,12 @@
     <g transform="rotate(-8 200 260)">
       <rect x="70" y="40" width="250" height="350" fill="#e8e3d2" transform="translate(5,5)"/>
       <rect x="70" y="40" width="250" height="350" fill="#fdfbf3"/>
-      <text x="195" y="70" text-anchor="middle" font-size="17" font-weight="900" font-family="serif" fill="#2a2a2e" letter-spacing="3">解答用紙</text>
+      <text x="195" y="70" text-anchor="middle" font-size="17" font-weight="900" font-family="serif" fill="#2a2a2e" letter-spacing="3" data-en="ANSWER SHEET">解答用紙</text>
       <rect x="86" y="82" width="150" height="26" fill="none" stroke="#2a2a2e" stroke-width="1.2"/>
-      <text x="92" y="99" font-size="9" fill="#2a2a2e">氏名</text>
-      <text x="122" y="101" font-size="14" fill="#444" font-family="Yomogi,cursive">佐藤　勘太郎</text>
+      <text x="92" y="99" font-size="9" fill="#2a2a2e" data-en="Name">氏名</text>
+      <text x="122" y="101" font-size="14" fill="#444" font-family="Yomogi,cursive" data-en="Kantaro Sato">佐藤　勘太郎</text>
       <rect x="242" y="82" width="62" height="26" fill="none" stroke="#2a2a2e" stroke-width="1.2"/>
-      <text x="247" y="99" font-size="9" fill="#2a2a2e">得点</text>
+      <text x="247" y="99" font-size="9" fill="#2a2a2e" data-en="Score">得点</text>
       <g id="sceneBubbles"></g>
     </g>
     <!-- 鉛筆 -->
@@ -275,24 +275,24 @@
     </g>
   </svg>
   <div class="title">
-    <h1><span class="kan">勘</span>でマークシート</h1>
-    <p>制限時間45秒。答えは毎回ランダム。<br>たよれるのは勘だけ。</p>
+    <h1 data-en="<span class=&quot;kan&quot;>Guess</span> the Bubbles"><span class="kan">勘</span>でマークシート</h1>
+    <p data-en="45 seconds. The answers are random every time.<br>All you have is your gut.">制限時間45秒。答えは毎回ランダム。<br>たよれるのは勘だけ。</p>
   </div>
-  <button id="fsBtn">⛶ 全画面</button>
-  <button id="startBtn">スタート</button>
+  <button id="fsBtn" data-en="⛶ Fullscreen">⛶ 全画面</button>
+  <button id="startBtn" data-en="START">スタート</button>
 </section>
 
 <!-- ========== ゲーム画面 ========== -->
 <section id="game" class="screen">
   <header>
     <div id="timer">
-      <div class="t">残り<b id="timeNum">45</b>秒</div>
+      <div class="t" data-en="<b id=&quot;timeNum&quot;>45</b>sec left">残り<b id="timeNum">45</b>秒</div>
       <div class="bar"><i id="timeBar"></i></div>
     </div>
-    <div id="reviewLbl">採点済みの解答用紙</div>
-    <button id="quitBtn">タイトルへ</button>
+    <div id="reviewLbl" data-en="Graded answer sheet">採点済みの解答用紙</div>
+    <button id="quitBtn" data-en="Title">タイトルへ</button>
     <button id="tray" aria-label="道具を持ちかえる"></button>
-    <button id="toResultBtn">結果にもどる</button>
+    <button id="toResultBtn" data-en="Back to results">結果にもどる</button>
   </header>
   <div id="paperWrap">
     <div id="paper"></div>
@@ -302,20 +302,20 @@
 <!-- ========== 結果発表画面 ========== -->
 <section id="result" class="screen">
   <div class="result-card">
-    <div class="r-title">結果発表</div>
-    <div class="big">得点<b id="rTotal">0</b><small>／100点</small></div>
+    <div class="r-title" data-en="RESULTS">結果発表</div>
+    <div class="big" data-en="Score<b id=&quot;rTotal&quot;>0</b><small>/100</small>">得点<b id="rTotal">0</b><small>／100点</small></div>
     <div class="best" id="rBest"></div>
     <div class="tiles">
-      <div class="tile"><div class="k">平均点</div><div class="v" id="rMean"></div></div>
-      <div class="tile"><div class="k">偏差値</div><div class="v" id="rDev"></div></div>
+      <div class="tile"><div class="k" data-en="Average">平均点</div><div class="v" id="rMean"></div></div>
+      <div class="tile"><div class="k" data-en="T-score">偏差値</div><div class="v" id="rDev"></div></div>
     </div>
     <div class="cmt" id="rCmt"></div>
     <!-- X に投稿するボタン用の余白（今は空） -->
     <div class="space" id="shareSlot"></div>
     <div class="btns">
-      <button class="main" id="againBtn">もう一度</button>
-      <button id="sheetBtn">解答用紙を見る</button>
-      <button id="titleBtn">タイトルへ</button>
+      <button class="main" id="againBtn" data-en="Try Again">もう一度</button>
+      <button id="sheetBtn" data-en="View Sheet">解答用紙を見る</button>
+      <button id="titleBtn" data-en="Title">タイトルへ</button>
     </div>
     <!-- 広告用の余白（今は空） -->
     <div class="space" id="adSlot"></div>
@@ -331,34 +331,51 @@
 (() => {
   'use strict';
 
+  // ================== 言語（日本語 / English） ==================
+  // URL の ?lang=en・保存された設定（そらぽんGamesと共通）・端末の言語 の順で決める
+  const LANG = (() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'ja' || q === 'en') return q;
+    try { const s = localStorage.getItem('minigame:lang'); if (s === 'ja' || s === 'en') return s; } catch (e) {}
+    return /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+  })();
+  const EN = LANG === 'en';
+  const T = (ja, en) => EN ? en : ja; // 日本語と英語のどちらかを返す
+  document.documentElement.lang = LANG;
+  if (EN) {
+    document.title = 'Guess the Bubbles';
+    // data-en を持つ要素は英語に差し替える
+    document.querySelectorAll('[data-en]').forEach(el => { el.innerHTML = el.dataset.en; });
+  }
+
   // ================== 問題データ ==================
   const MARU = ['①','②','③','④','⑤'];
   const DAIMON = [
-    { inst:'次の各問いについて、正しいものを１つ選べ。', pts:2, n:2, mode:'one', qs:[
-      { t:'明日の天気はどちらか。', o:['晴れ','雨'] },
-      { t:'先生がさっき投げたコインはどちらが出たか。', o:['表','裏'] },
-      { t:'先生の今日の朝ごはんはどちらか。', o:['パン','ごはん'] },
-      { t:'試験監督の今日の靴下の色はどちらか。', o:['白','黒'] },
-      { t:'お風呂上がりに飲むのはどちらか。', o:['牛乳','コーヒー牛乳'] },
+    { inst:T('次の各問いについて、正しいものを１つ選べ。', 'For each question, choose the one correct answer.'), pts:2, n:2, mode:'one', qs:[
+      { t:T('明日の天気はどちらか。', 'What will the weather be tomorrow?'), o:T(['晴れ','雨'], ['Sunny','Rainy']) },
+      { t:T('先生がさっき投げたコインはどちらが出たか。', 'The teacher just flipped a coin. Which side came up?'), o:T(['表','裏'], ['Heads','Tails']) },
+      { t:T('先生の今日の朝ごはんはどちらか。', 'What did the teacher have for breakfast today?'), o:T(['パン','ごはん'], ['Bread','Rice']) },
+      { t:T('試験監督の今日の靴下の色はどちらか。', 'What color are the proctor\'s socks today?'), o:T(['白','黒'], ['White','Black']) },
+      { t:T('お風呂上がりに飲むのはどちらか。', 'What do you drink after a bath?'), o:T(['牛乳','コーヒー牛乳'], ['Milk','Coffee milk']) },
     ]},
-    { inst:'次の各問いについて、最も適当なものを１つ選べ。', pts:4, n:4, mode:'one', qs:[
-      { t:'先生が好きな動物はどれか。', o:['たぬき','コアラ','カバ','きりん'] },
-      { t:'教卓の上の箱に入っている果物はどれか。', o:['りんご','みかん','ぶどう','バナナ'] },
-      { t:'図１の猫の名前として正しいものはどれか。', o:['タマ','ミケ','クロ','ポチ'], fig:'cat' },
+    { inst:T('次の各問いについて、最も適当なものを１つ選べ。', 'For each question, choose the most appropriate answer.'), pts:4, n:4, mode:'one', qs:[
+      { t:T('先生が好きな動物はどれか。', 'Which animal does the teacher like?'), o:T(['たぬき','コアラ','カバ','きりん'], ['Raccoon dog','Koala','Hippo','Giraffe']) },
+      { t:T('教卓の上の箱に入っている果物はどれか。', 'Which fruit is in the box on the teacher\'s desk?'), o:T(['りんご','みかん','ぶどう','バナナ'], ['Apple','Orange','Grapes','Banana']) },
+      { t:T('図１の猫の名前として正しいものはどれか。', 'What is the name of the cat in Fig. 1?'), o:T(['タマ','ミケ','クロ','ポチ'], ['Tama','Mike','Kuro','Pochi']), fig:'cat' },
     ]},
-    { inst:'次の各問いについて、あてはまるものを４つのうちから<b>２つ</b>選べ。（完答）', pts:6, n:4, mode:'k', k:2, qs:[
-      { t:'先生のポケットに入っているものを２つ選べ。', o:['消しゴム','ガム','10円玉','どんぐり'] },
-      { t:'卵焼きに入れる調味料を２つ選べ。', o:['砂糖','塩','醤油','コショウ'] },
-      { t:'先生が昨夜見た夢に出てきたものを２つ選べ。', o:['象','富士山','校長','カレー'] },
+    { inst:T('次の各問いについて、あてはまるものを４つのうちから<b>２つ</b>選べ。（完答）', 'For each question, choose <b>two</b> of the four. (All must be correct)'), pts:6, n:4, mode:'k', k:2, qs:[
+      { t:T('先生のポケットに入っているものを２つ選べ。', 'Choose two things in the teacher\'s pocket.'), o:T(['消しゴム','ガム','10円玉','どんぐり'], ['Eraser','Gum','A coin','Acorn']) },
+      { t:T('卵焼きに入れる調味料を２つ選べ。', 'Choose two seasonings for an omelet.'), o:T(['砂糖','塩','醤油','コショウ'], ['Sugar','Salt','Soy sauce','Pepper']) },
+      { t:T('先生が昨夜見た夢に出てきたものを２つ選べ。', 'Choose two things from the teacher\'s dream last night.'), o:T(['象','富士山','校長','カレー'], ['Elephant','Mt. Fuji','The principal','Curry']) },
     ]},
-    { inst:'次の各問いについて、あてはまるものを５つのうちから<b>２つ</b>選べ。（完答）', pts:10, n:5, mode:'k', k:2, qs:[
-      { t:'□＋□＝？ の□に入る数を２つ選べ。（？は非公開）', o:['1','2','3','4','5'] },
-      { t:'「（　）はシュウマイです。」の（　）に入る言葉を２つ選べ。', o:['これ','それ','あれ','どれ','ぜんぶ'] },
-      { t:'先生が好きな図形を２つ選べ。', o:['○','△','□','☆','♡'] },
+    { inst:T('次の各問いについて、あてはまるものを５つのうちから<b>２つ</b>選べ。（完答）', 'For each question, choose <b>two</b> of the five. (All must be correct)'), pts:10, n:5, mode:'k', k:2, qs:[
+      { t:T('□＋□＝？ の□に入る数を２つ選べ。（？は非公開）', 'Choose the two numbers for □ + □ = ?  (? is secret)'), o:['1','2','3','4','5'] },
+      { t:T('「（　）はシュウマイです。」の（　）に入る言葉を２つ選べ。', 'Fill in the blank: "(　) is a dumpling." Choose two.'), o:T(['これ','それ','あれ','どれ','ぜんぶ'], ['This','That','It','Which','All']) },
+      { t:T('先生が好きな図形を２つ選べ。', 'Choose the teacher\'s two favorite shapes.'), o:['○','△','□','☆','♡'] },
     ]},
-    { inst:'次の各問いについて、あてはまるものを<b>１つ以上すべて</b>選べ。（完答）', pts:15, n:4, mode:'any', qs:[
-      { t:'次のくじのうち、当たりのものをすべて選べ。', o:['A','B','C','D'] },
-      { t:'次の食べ物のうち、先生がおいしいと思うものをすべて選べ。', o:['にんじん','らっきょう','しいたけ','ゆで卵'] },
+    { inst:T('次の各問いについて、あてはまるものを<b>１つ以上すべて</b>選べ。（完答）', 'For each question, choose <b>all</b> that apply (one or more). (All must be correct)'), pts:15, n:4, mode:'any', qs:[
+      { t:T('次のくじのうち、当たりのものをすべて選べ。', 'Choose all the winning lottery tickets.'), o:['A','B','C','D'] },
+      { t:T('次の食べ物のうち、先生がおいしいと思うものをすべて選べ。', 'Choose all the foods the teacher thinks are tasty.'), o:T(['にんじん','らっきょう','しいたけ','ゆで卵'], ['Carrot','Pickled onion','Shiitake','Boiled egg']) },
     ]},
   ];
   const TIME_LIMIT = 45000;
@@ -389,7 +406,7 @@
   document.addEventListener('selectstart', e => e.preventDefault());
 
   // 点数別コメント（min点以上で該当。上から順に判定し、候補からランダムに1つ表示）
-  const COMMENTS = [
+  const COMMENTS_JA = [
     { min:100, list:['全問正解。もう帰っていいです。','君に試験を受けさせたことを謝罪します。','人類代表として宇宙に旅立ってください。','神','運を使い果たした。帰り道には気を付けなはれ。'] },
     { min:90, list:['君が正解を作っているのでは？','人間を卒業する日が来た。'] },
     { min:80, list:['今日から信仰対象です。','君だけ答えを知っていた説が濃厚。','その運を他のことに使ってください。'] },
@@ -408,6 +425,26 @@
     { min:1, list:['ついてないね。','勘のせいにすんな。','論外。'] },
     { min:0, list:['勘じゃなかったらもっと良かったって？？無理でしょ。','不運という言葉では片付けられない。','選択肢に嫌われている。','ここまで外すのも才能。'] },
   ];
+  const COMMENTS_EN = [
+    { min:100, list:['Perfect score. You may go home now.','We apologize for making you take this test.','Please travel to space as humanity\'s representative.','Godlike.','You used up all your luck. Be careful on the way home.'] },
+    { min:90, list:['Are YOU the one making the answers?','The day has come to graduate from being human.'] },
+    { min:80, list:['You are now an object of worship.','Theory: you alone knew the answers.','Please use that luck for something else.'] },
+    { min:60, list:['Your answer sheet came from the future.','A talent worthy of the textbooks.','Even the proctor did a double take.','Pity the people who actually studied.','Your existence challenges statistics.'] },
+    { min:55, list:['Dear God, that\'s too much favoritism.','Apologize to the other test takers.','Save some of that luck for your next life.'] },
+    { min:50, list:['Over half right? What just happened?','You live by different odds.'] },
+    { min:45, list:['Sharp instincts.','Today might be the peak of your life.','If you used that luck to study, you\'d be a genius.'] },
+    { min:40, list:['Are you in touch with the test maker?','Getting close to being suspected of cheating.'] },
+    { min:35, list:['Brace yourself, the backlash comes tomorrow.'] },
+    { min:30, list:['You\'re burning through your luck.','Above expectations.'] },
+    { min:25, list:['Not bad at all. Just guessing, though.','Guessing works better than expected, huh.','You think that was skill?'] },
+    { min:20, list:['Luck was a little on your side today.','Well, nothing to get cocky about.'] },
+    { min:15, list:['This is your true ability.','Not good, not bad, just an ordinary person. Boring.','Nothing much to say.'] },
+    { min:10, list:['Didn\'t even reach the expected value. Too bad.','A life that loses to a 4-choice question.','Fate has abandoned you.'] },
+    { min:5, list:['Stop trusting your instincts.','Missing this much is a talent.'] },
+    { min:1, list:['Unlucky.','Don\'t blame it on guessing.','Out of the question.'] },
+    { min:0, list:['Would\'ve done better without guessing?? No way.','"Bad luck" doesn\'t begin to cover it.','The choices hate you.','Missing them all is a talent too.'] },
+  ];
+  const COMMENTS = EN ? COMMENTS_EN : COMMENTS_JA;
 
   // ================== ユーティリティ ==================
   const $ = s => document.querySelector(s);
@@ -514,32 +551,33 @@
   // ================== 描画 ==================
   function renderPaper() {
     let h = `
-      <div class="paper-title">期末試験　勘　科</div>
-      <div class="paper-sub">試験時間 45秒　／　100点満点</div>
+      <div class="paper-title">${T('期末試験　勘　科', 'FINAL EXAM: GUESSWORK')}</div>
+      <div class="paper-sub">${T('試験時間 45秒　／　100点満点', 'Time: 45 sec　/　100 points')}</div>
       <table class="headtbl"><tr>
-        <th>氏名</th><td class="name">佐藤　勘太郎</td>
-        <th>得点</th><td class="total"><span id="totalVal"></span>点</td>
+        <th>${T('氏名', 'Name')}</th><td class="name">${T('佐藤　勘太郎', 'Kantaro Sato')}</td>
+        <th>${T('得点', 'Score')}</th><td class="total"><span id="totalVal"></span>${T('点', 'pts')}</td>
       </tr></table>
-      <div class="notice">【注意】解答はマークシートの○を鉛筆で塗りつぶすこと。訂正は右上の消しゴムで行うこと。問題文を読んでも答えはわからない。勘を信じよ。</div>`;
+      <div class="notice">${T('【注意】解答はマークシートの○を鉛筆で塗りつぶすこと。訂正は右上の消しゴムで行うこと。問題文を読んでも答えはわからない。勘を信じよ。',
+        '[NOTE] Fill in the bubbles on the answer sheet with a pencil. Use the eraser at the top right to make corrections. Reading the questions will not tell you the answers. Trust your gut.')}</div>`;
     state.exam.forEach((d, di) => {
       const max = d.pts * d.qs.length;
       h += `<section class="dai" id="dai${di}">
-        <h3><span class="no">大問${di + 1}</span>${d.inst}<span class="pt">（各${d.pts}点×${d.qs.length}問）</span></h3>
+        <h3><span class="no">${T('大問', 'Part ')}${di + 1}</span>${d.inst}<span class="pt">${T(`（各${d.pts}点×${d.qs.length}問）`, `(${d.pts} pts × ${d.qs.length})`)}</span></h3>
         <div class="dai-body"><div class="qs">`;
       d.qs.forEach((q, qi) => {
         h += `<div class="q"><div class="q-head"><div class="q-main">
-          <div class="qtext"><span class="n">問${qi + 1}</span>${q.t}</div>
+          <div class="qtext"><span class="n">${T('問', 'Q')}${qi + 1}</span>${q.t}</div>
           <div class="opts">${q.o.map((o, oi) => `<span>${MARU[oi]} ${o}</span>`).join('')}</div></div>
-          ${q.fig === 'cat' ? `<figure class="fig">${CAT_SVG}<figcaption>図１</figcaption></figure>` : ''}</div>
+          ${q.fig === 'cat' ? `<figure class="fig">${CAT_SVG}<figcaption>${T('図１', 'Fig. 1')}</figcaption></figure>` : ''}</div>
           <div class="sheet-row" id="row${di}_${qi}"><span class="qn">${qi + 1}</span>
-          ${q.o.map((o, oi) => `<button class="bubble" data-d="${di}" data-q="${qi}" data-o="${oi}" aria-label="問${qi + 1}の${oi + 1}"><span class="num">${oi + 1}</span><svg viewBox="0 0 36 23" preserveAspectRatio="none"><path pathLength="1" d="${SCRIBBLE}"/></svg></button>`).join('')}
+          ${q.o.map((o, oi) => `<button class="bubble" data-d="${di}" data-q="${qi}" data-o="${oi}" aria-label="${T(`問${qi + 1}の${oi + 1}`, `Q${qi + 1} - ${oi + 1}`)}"><span class="num">${oi + 1}</span><svg viewBox="0 0 36 23" preserveAspectRatio="none"><path pathLength="1" d="${SCRIBBLE}"/></svg></button>`).join('')}
           </div></div>`;
       });
       h += `</div>
-        <div class="scorebox" id="score${di}"><div class="lbl">大問${di + 1}</div><div class="val"></div><div class="max">／${max}点</div></div>
+        <div class="scorebox" id="score${di}"><div class="lbl">${T('大問', 'Part ')}${di + 1}</div><div class="val"></div><div class="max">${T(`／${max}点`, `/${max}`)}</div></div>
         </div></section>`;
     });
-    h += `<div id="submitArea"><button id="submitBtn">提出</button><div class="endmark">― 以上 ―</div></div>`;
+    h += `<div id="submitArea"><button id="submitBtn">${T('提出', 'Submit')}</button><div class="endmark">${T('― 以上 ―', '― END ―')}</div></div>`;
     paper.innerHTML = h;
     $('#submitBtn').addEventListener('click', () => { if (state.phase === 'play') submit(false); });
   }
@@ -547,7 +585,7 @@
   function setTool(t) {
     state.tool = t;
     tool.innerHTML = t === 'pencil' ? PENCIL_SVG : ERASER_SVG;
-    tray.innerHTML = (t === 'pencil' ? TRAY_ERASER : TRAY_PENCIL) + `<span class="lbl">${t === 'pencil' ? '消しゴム' : '鉛筆'}</span>`;
+    tray.innerHTML = (t === 'pencil' ? TRAY_ERASER : TRAY_PENCIL) + `<span class="lbl">${t === 'pencil' ? T('消しゴム', 'Eraser') : T('鉛筆', 'Pencil')}</span>`;
   }
 
   function crumbs(x, y) {
@@ -606,7 +644,7 @@
     updateTimer(TIME_LIMIT);
 
     state.phase = 'ready';
-    await banner('はじめ！', 900);
+    await banner(T('はじめ！', 'BEGIN!'), 900);
     if (run !== state.run) return;
     state.phase = 'play';
     $('#game').classList.add('playing');
@@ -646,7 +684,9 @@
     // 塗りかけのアニメが終わるのを待つ
     await sleep(380);
     if (run !== state.run) return;
-    await banner(timeUp ? 'そこまで！<small>鉛筆を置いてください</small>' : '提出しました<small>採点します…</small>', 1000);
+    await banner(timeUp
+      ? T('そこまで！<small>鉛筆を置いてください</small>', 'TIME\'S UP!<small>Put your pencils down</small>')
+      : T('提出しました<small>採点します…</small>', 'SUBMITTED<small>Grading…</small>'), 1000);
     if (run !== state.run) return;
     await grade(run);
   }
@@ -698,13 +738,14 @@
     const dev = 50 + 10 * (total - STATS.mean) / STATS.sd;
     const list = COMMENTS.find(c => total >= c.min).list;
     $('#rTotal').textContent = total;
-    $('#rMean').innerHTML = `${STATS.mean.toFixed(1)}<small>点</small>`;
+    $('#rMean').innerHTML = `${STATS.mean.toFixed(1)}<small>${T('点', 'pts')}</small>`;
     $('#rDev').textContent = dev.toFixed(1);
     $('#rCmt').textContent = list[Math.random() * list.length | 0];
     // 自己ベストを保存（初回は「新記録」を出さない）
     const prev = getBest();
     const isRecord = saveBest(total);
-    const bestHtml = `自己ベスト ${getBest() ?? total}点${isRecord && prev !== null ? '<em>新記録！</em>' : ''}`;
+    const bestHtml = T(`自己ベスト ${getBest() ?? total}点`, `Best ${getBest() ?? total} pts`)
+      + (isRecord && prev !== null ? `<em>${T('新記録！', 'New record!')}</em>` : '');
     $('#rBest').innerHTML = bestHtml;
     state.phase = 'done';
     openResult();

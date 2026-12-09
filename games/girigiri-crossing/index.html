@@ -64,6 +64,7 @@
     font-size: 40px; font-weight: 900; line-height: 1.1; color: #ef4444;
     text-shadow: 3px 3px 0 #0f172a; letter-spacing: 1px;
   }
+  html[lang="en"] .logo { font-size: 36px; } /* 英語のときは少し小さく */
   .zebra {
     height: 12px; margin: 10px auto 12px; width: 80%; border-radius: 3px;
     background: repeating-linear-gradient(90deg, #334155 0 14px, #f8fafc 14px 28px);
@@ -114,27 +115,27 @@
     <!-- タイトル画面 -->
     <div id="title" class="ov">
       <div class="card">
-        <div class="logo">ぎりぎり<br>横断歩道</div>
+        <div class="logo" data-en="Last-Second<br>Crossing">ぎりぎり<br>横断歩道</div>
         <div class="zebra"></div>
-        <div class="bestline">ベスト <b id="best">-</b> 点</div>
-        <button id="start" class="btn">スタート</button><br>
-        <button id="howtoBtn" class="btn sub">遊び方</button>
+        <div class="bestline" data-en="Best <b id=&quot;best&quot;>-</b> pts">ベスト <b id="best">-</b> 点</div>
+        <button id="start" class="btn" data-en="Start">スタート</button><br>
+        <button id="howtoBtn" class="btn sub" data-en="How to Play">遊び方</button>
       </div>
     </div>
 
     <!-- 遊び方の画面 -->
     <div id="howto" class="ov hidden">
       <div class="card">
-        <div class="howtoTitle">遊び方</div>
+        <div class="howtoTitle" data-en="How to Play">遊び方</div>
         <ul class="rules">
-          <li>青信号のうちに「渡る」で出発！</li>
-          <li>「渡る」→「走る」→「猛ダッシュ」の順にスピードアップ。<b>元には戻せない！</b></li>
-          <li>とちゅうで車や石などのハプニングが起こることも</li>
-          <li>青が点滅しはじめて <b>5回目で赤</b> になる</li>
-          <li>赤になる瞬間に<b>ぎりぎり</b>で渡りきるほど高得点（最高1000点）</li>
-          <li>赤までに渡れないと……</li>
+          <li data-en="Tap &quot;Walk&quot; to set off while the light is green!">青信号のうちに「渡る」で出発！</li>
+          <li data-en="Speed up in order: &quot;Walk&quot; → &quot;Run&quot; → &quot;Sprint&quot;. <b>No slowing down!</b>">「渡る」→「走る」→「猛ダッシュ」の順にスピードアップ。<b>元には戻せない！</b></li>
+          <li data-en="Watch out for surprises like cars and stones on the way">とちゅうで車や石などのハプニングが起こることも</li>
+          <li data-en="The green light starts blinking and turns <b>red on the 5th blink</b>">青が点滅しはじめて <b>5回目で赤</b> になる</li>
+          <li data-en="The <b>closer</b> you finish to the moment it turns red, the higher your score (max 1000)">赤になる瞬間に<b>ぎりぎり</b>で渡りきるほど高得点（最高1000点）</li>
+          <li data-en="If you don't make it before red……">赤までに渡れないと……</li>
         </ul>
-        <button id="howtoClose" class="btn">とじる</button>
+        <button id="howtoClose" class="btn" data-en="Close">とじる</button>
       </div>
     </div>
 
@@ -150,8 +151,8 @@
         <!-- ここにあとで「Xに投稿」ボタンを入れる -->
         <div id="shareSlot"></div>
         <div class="rBtns">
-          <button id="again" class="btn">もう一回</button>
-          <button id="toTitle" class="btn sub">タイトルへ</button>
+          <button id="again" class="btn" data-en="Play Again">もう一回</button>
+          <button id="toTitle" class="btn sub" data-en="Title">タイトルへ</button>
         </div>
       </div>
       <!-- ここにあとで広告を入れる -->
@@ -160,15 +161,32 @@
   </div>
 
   <div id="controls">
-    <button class="act walk" data-m="1" disabled><small>①</small>渡る</button>
-    <button class="act run" data-m="2" disabled><small>②</small>走る</button>
-    <button class="act dash" data-m="3" disabled><small>③</small>猛ダッシュ</button>
+    <button class="act walk" data-m="1" disabled data-en="<small>①</small>Walk"><small>①</small>渡る</button>
+    <button class="act run" data-m="2" disabled data-en="<small>②</small>Run"><small>②</small>走る</button>
+    <button class="act dash" data-m="3" disabled data-en="<small>③</small>Sprint"><small>③</small>猛ダッシュ</button>
   </div>
 </div>
 
 <!-- ミニゲーム広場用（広場の自己ベスト一覧・「広場で開く」ボタン）。単体で使うときはこの1行を消す -->
 <script src="../common.js"></script>
 <script>
+  // ================== 言語（日本語 / English） ==================
+  // URL の ?lang=en・保存された設定（そらぽんGamesと共通）・端末の言語 の順で決める
+  const LANG = (() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'ja' || q === 'en') return q;
+    try { const s = localStorage.getItem('minigame:lang'); if (s === 'ja' || s === 'en') return s; } catch (e) {}
+    return /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+  })();
+  const EN = LANG === 'en';
+  const T = (ja, en) => EN ? en : ja; // 日本語と英語のどちらかを返す
+  document.documentElement.lang = LANG;
+  if (EN) {
+    document.title = 'Last-Second Crossing';
+    // data-en を持つ要素は英語に差し替える
+    document.querySelectorAll('[data-en]').forEach(el => { el.innerHTML = el.dataset.en; });
+  }
+
   // ================== 自己ベスト ==================
   // このゲーム単体で保存する。そらぽんGamesに載せたとき（common.js があるとき）は一覧にも知らせる
   const MG = window.MiniGame || null;
@@ -200,7 +218,7 @@
   const FONT = '"Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif';
   const SKIN = '#f1c27d';
   const CAR_COLORS = ['#ef4444', '#3b82f6', '#f8fafc', '#facc15', '#10b981', '#a855f7', '#1f2937', '#f97316'];
-  const MODE_LABEL = ['', 'てくてく…', 'タッタッタッ！', 'ダダダダダッ!!'];
+  const MODE_LABEL = EN ? ['', 'Step, step…', 'Tap-tap-tap!', 'ZOOOOM!!'] : ['', 'てくてく…', 'タッタッタッ！', 'ダダダダダッ!!'];
   const MODE_COLOR = ['#fff', '#22c55e', '#f59e0b', '#ef4444'];
 
   // 障害物のシーン（type, 長さ秒）
@@ -367,21 +385,35 @@
     const score = Math.max(0, 1000 - gapC * 4);              // 0.00秒=1000点, 0.01秒ごとに-4点, 2.50秒以上=0点
     const isRecord = saveBest(score);
     let comment;
-    if (score === 1000) comment = '神業！！ 赤とぴったり同時。もはやキミが信号だ。';
-    else if (score >= 980) comment = pick(['ほぼ0秒…！ ぎりぎりの申し子。', '信号の気持ちが分かってるね。こわいくらい。']);
-    else if (score >= 900) comment = pick(['やるじゃん。でもまだ「ぎりぎり」とは言えないな？', 'おしい！ あと一歩攻められたはず。']);
-    else if (score >= 700) comment = pick(['余裕ありすぎ。ビビってるの？', 'それ、ちょっと安全運転すぎない？']);
-    else if (score >= 400) comment = pick(['それはもう、ただの「横断」では？', 'ぎりぎりの意味、辞書で引いてきて。']);
-    else if (score > 0) comment = pick(['安全第一の模範的歩行者。…ゲームの趣旨わかってる？', '信号「え、もう渡ったの？ 早くない？」']);
-    else comment = pick(['早すぎ！ 青のうちにのんびり渡っただけ！', '0点。交通安全教室なら満点だったのにね。']);
+    if (score === 1000) comment = T('神業！！ 赤とぴったり同時。もはやキミが信号だ。', 'Godlike!! Exactly as it turned red. You ARE the traffic light now.');
+    else if (score >= 980) comment = pick(EN
+      ? ['Almost 0 seconds…! A true child of the last second.', 'You can read the light\'s mind. Kinda scary.']
+      : ['ほぼ0秒…！ ぎりぎりの申し子。', '信号の気持ちが分かってるね。こわいくらい。']);
+    else if (score >= 900) comment = pick(EN
+      ? ['Not bad. But can you really call that "last second"?', 'So close! You could have pushed a bit more.']
+      : ['やるじゃん。でもまだ「ぎりぎり」とは言えないな？', 'おしい！ あと一歩攻められたはず。']);
+    else if (score >= 700) comment = pick(EN
+      ? ['Way too much time left. Scared?', 'Isn\'t that a little too safe?']
+      : ['余裕ありすぎ。ビビってるの？', 'それ、ちょっと安全運転すぎない？']);
+    else if (score >= 400) comment = pick(EN
+      ? ['That\'s just… normal crossing, isn\'t it?', 'Go look up "last second" in a dictionary.']
+      : ['それはもう、ただの「横断」では？', 'ぎりぎりの意味、辞書で引いてきて。']);
+    else if (score > 0) comment = pick(EN
+      ? ['A model pedestrian, safety first. …Do you get the point of this game?', 'Traffic light: "Wait, you\'re already across? That fast?"']
+      : ['安全第一の模範的歩行者。…ゲームの趣旨わかってる？', '信号「え、もう渡ったの？ 早くない？」']);
+    else comment = pick(EN
+      ? ['Too early! You just strolled across on green!', '0 points. Perfect score at a traffic safety class, though.']
+      : ['早すぎ！ 青のうちにのんびり渡っただけ！', '0点。交通安全教室なら満点だったのにね。']);
 
-    document.getElementById('rTitle').textContent = 'セーフ！';
+    document.getElementById('rTitle').textContent = T('セーフ！', 'SAFE!');
     document.getElementById('rTitle').className = 'safe';
-    document.getElementById('rMain').innerHTML = `赤になる <b>${(gapC / 100).toFixed(2)}</b> 秒前に渡りきった`;
-    document.getElementById('rScore').innerHTML = `${score}<small> 点</small>`;
-    document.getElementById('rNew').textContent = isRecord ? '★ 自己ベスト更新！ ★' : '';
+    document.getElementById('rMain').innerHTML = EN
+      ? `Made it <b>${(gapC / 100).toFixed(2)}</b> sec before red`
+      : `赤になる <b>${(gapC / 100).toFixed(2)}</b> 秒前に渡りきった`;
+    document.getElementById('rScore').innerHTML = `${score}<small> ${T('点', 'pts')}</small>`;
+    document.getElementById('rNew').textContent = isRecord ? T('★ 自己ベスト更新！ ★', '★ New personal best! ★') : '';
     const b = getBest();
-    document.getElementById('rBest').textContent = b === null ? '' : `ベスト ${b} 点`;
+    document.getElementById('rBest').textContent = b === null ? '' : T(`ベスト ${b} 点`, `Best ${b} pts`);
     document.getElementById('rComment').textContent = comment;
     resultEl.classList.remove('hidden');
     setButtons();
@@ -391,17 +423,24 @@
     G.phase = 'over';
     const left = Math.max(0, G.L - G.z);
     let comment;
-    if (G.mode === 0) comment = 'そもそも渡る気あった？？';
-    else if (G.mode < 3) comment = pick(['猛ダッシュって知ってる？ ボタン、まだ残ってたよ。', '本気、出し惜しみしたね？']);
-    else comment = pick(['信号は、キミを待ってくれない。', 'ぎりぎりを攻めすぎた結果がこれだよ！',
-      '車「えっ、まだいたの？」', '空の旅、楽しかった？', 'お星さまになっちゃった…☆']);
+    if (G.mode === 0) comment = T('そもそも渡る気あった？？', 'Were you even trying to cross??');
+    else if (G.mode < 3) comment = pick(EN
+      ? ['Ever heard of "Sprint"? That button was still there.', 'Holding back your full power, huh?']
+      : ['猛ダッシュって知ってる？ ボタン、まだ残ってたよ。', '本気、出し惜しみしたね？']);
+    else comment = pick(EN
+      ? ['The light waits for no one.', 'This is what happens when you push it too far!',
+        'Car: "Huh? You\'re still here?"', 'Enjoy your flight?', 'You became a star… ☆']
+      : ['信号は、キミを待ってくれない。', 'ぎりぎりを攻めすぎた結果がこれだよ！',
+        '車「えっ、まだいたの？」', '空の旅、楽しかった？', 'お星さまになっちゃった…☆']);
     document.getElementById('rTitle').textContent = 'GAME OVER';
     document.getElementById('rTitle').className = 'out';
-    document.getElementById('rMain').innerHTML = `あと <b>${left.toFixed(1)}</b> m 足りなかった…`;
-    document.getElementById('rScore').innerHTML = `0<small> 点</small>`;
+    document.getElementById('rMain').innerHTML = EN
+      ? `<b>${left.toFixed(1)}</b> m short…`
+      : `あと <b>${left.toFixed(1)}</b> m 足りなかった…`;
+    document.getElementById('rScore').innerHTML = `0<small> ${T('点', 'pts')}</small>`;
     document.getElementById('rNew').textContent = '';
     const b = getBest();
-    document.getElementById('rBest').textContent = b === null ? '' : `ベスト ${b} 点`;
+    document.getElementById('rBest').textContent = b === null ? '' : T(`ベスト ${b} 点`, `Best ${b} pts`);
     document.getElementById('rComment').textContent = comment;
     resultEl.classList.remove('hidden');
     setButtons();
@@ -415,25 +454,25 @@
       case 'car':
         G.objs.push({ kind: 'tcar', x: -10, z: z + 2.4, dir: 1, v: 11,
           color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] });
-        popText('左折車!? ストップ！', '#fde047');
+        popText(T('左折車!? ストップ！', 'Turning car!? Stop!'), '#fde047');
         break;
       case 'stone':
         G.objs.push({ kind: 'stone', x: G.x + 0.06, z: z + 0.35 });
-        setTimeout(() => { if (G.active && G.active.type === 'stone') popText('ズテッ！ 石につまずいた！', '#fde047'); }, 250);
+        setTimeout(() => { if (G.active && G.active.type === 'stone') popText(T('ズテッ！ 石につまずいた！', 'Oof! Tripped on a stone!'), '#fde047'); }, 250);
         break;
       case 'pigeon':
         for (let i = 0; i < 8; i++) {
           G.objs.push({ kind: 'pigeon', x: rand(-1.6, 1.6), z: z + rand(0.6, 3.2), y: 0, fly: false,
             vx: 0, vy: 0, face: Math.random() < 0.5 ? 1 : -1, seed: Math.random() * 10 });
         }
-        popText('ハトの大群が…！', '#fde047');
+        popText(T('ハトの大群が…！', 'A flock of pigeons…!'), '#fde047');
         break;
       case 'lace':
-        popText('靴ひもがほどけた…', '#fde047');
+        popText(T('靴ひもがほどけた…', 'Shoelace came untied…'), '#fde047');
         break;
       case 'bike':
         G.objs.push({ kind: 'bike', x: 0.75, z: z + 5.5, vz: -4.5 });
-        popText('自転車が来た！ よけろ！', '#fde047');
+        popText(T('自転車が来た！ よけろ！', 'Bike coming! Dodge!'), '#fde047');
         break;
     }
   }
@@ -461,7 +500,7 @@
 
     if (G.phase === 'intro') {
       G.introT -= dt;
-      if (G.introT <= 0) { G.phase = 'play'; setButtons(); popText('青信号！ わたれ！', '#4ade80'); }
+      if (G.introT <= 0) { G.phase = 'play'; setButtons(); popText(T('青信号！ わたれ！', 'Green light! Go!'), '#4ade80'); }
     } else if (G.phase === 'play') updatePlay(dt);
     else if (G.phase === 'finished' || G.phase === 'result') updateFinished(dt);
     else if (G.phase === 'hit' || G.phase === 'over') updateHit(dt);
@@ -538,7 +577,7 @@
     G.active = null;
     G.gap = G.Tred - G.tFinish;
     setButtons();
-    popText('わたりきった！', '#7dd3fc');
+    popText(T('わたりきった！', 'Made it across!'), '#7dd3fc');
   }
 
   function updateFinished(dt) {
@@ -549,7 +588,7 @@
     if (!G.redDone && G.t >= G.Tred) {
       G.redDone = true; G.redAt = G.realT;
       carsGo(null);
-      popText('赤になった！', '#f87171');
+      popText(T('赤になった！', 'Red light!'), '#f87171');
     }
     if (G.redDone && G.phase === 'finished' && G.realT - G.redAt > 1.5) showResult();
   }
@@ -573,7 +612,7 @@
     } else { car.state = 'hit'; car.v = 0; }
     G.hit = { t: 0, car, contact: false, ct: 0, dir, exitX: W / 2 };
     carsGo(car);
-    popText('プップーーッ!!', '#fde047');
+    popText(T('プップーーッ!!', 'HONK HONK!!'), '#fde047');
   }
 
   function updateHit(dt) {
@@ -593,7 +632,7 @@
       h.contact = true; h.ct = h.t;
       G.shake = 0.8; G.flash = 1;
       G.vx = c.dir * 3.5; G.vy = 13;
-      popText('ドカーン!!', '#ef4444', 64);
+      popText(T('ドカーン!!', 'KABOOM!!'), '#ef4444', 64);
       for (let i = 0; i < 30; i++) {
         G.parts.push({ x: G.x, z: G.z, y: rand(0.5, 1.5), vx: rand(-4, 4) + c.dir * 3, vy: rand(1, 6), vz: rand(-1, 1), g: 9,
           life: 0, max: rand(0.6, 1.2), r: rand(0.04, 0.1), col: pick(['250,204,21', '248,113,113', '255,255,255']), grow: 0 });
@@ -968,7 +1007,7 @@
 
     // あと何m（右上）
     const left = Math.max(0, G.L - G.z);
-    strokeText('あと', W - 118, 30, 15, '#fff', '#0f172a', 'right');
+    strokeText(T('あと', 'Left'), W - 118, 30, 15, '#fff', '#0f172a', 'right');
     strokeText(left.toFixed(1), W - 34, 32, 34, left < 3 ? '#fde047' : '#fff', '#0f172a', 'right');
     strokeText('m', W - 14, 36, 18, '#fff', '#0f172a', 'right');
     // 進み具合のバー
@@ -987,15 +1026,15 @@
     if (G.phase === 'play' && G.mode === 0) {
       const a = 0.6 + 0.4 * Math.sin(G.realT * 6);
       ctx.globalAlpha = a;
-      strokeText('▼「渡る」を押して出発！', W / 2, H - 28, 18, '#fff');
+      strokeText(T('▼「渡る」を押して出発！', '▼ Tap "Walk" to go!'), W / 2, H - 28, 18, '#fff');
       ctx.globalAlpha = 1;
     }
-    if (G.phase === 'finished' && G.ff) strokeText('▶▶ 早送り中', W / 2, H - 28, 18, '#e0f2fe');
+    if (G.phase === 'finished' && G.ff) strokeText(T('▶▶ 早送り中', '▶▶ Fast-forward'), W / 2, H - 28, 18, '#e0f2fe');
 
     // スタート前の案内
     if (G.phase === 'intro') {
       ctx.fillStyle = 'rgba(15,23,42,.75)'; ctx.fillRect(0, H * 0.33, W, 110);
-      strokeText('今回の横断歩道', W / 2, H * 0.33 + 26, 18, '#e2e8f0');
+      strokeText(T('今回の横断歩道', 'This crosswalk'), W / 2, H * 0.33 + 26, 18, '#e2e8f0');
       strokeText(`${G.L.toFixed(1)} m`, W / 2, H * 0.33 + 66, 44, '#fde047');
     }
 
@@ -1007,7 +1046,8 @@
       ctx.globalAlpha = t > 1.3 ? Math.max(0, 1 - (t - 1.3) / 0.4) : 1;
       ctx.translate(W / 2, H * 0.36);
       ctx.scale(sc, sc);
-      const size = Math.min(G.pop.size, W / (G.pop.text.length * 0.95));
+      // 文字数に合わせて縮める（英語は1文字の幅がせまいので係数を小さく）
+      const size = Math.min(G.pop.size, W / (G.pop.text.length * (EN ? 0.6 : 0.95)));
       strokeText(G.pop.text, 0, 0, size, G.pop.color);
       ctx.restore();
     }
@@ -1027,7 +1067,7 @@
       }
       ctx.closePath(); ctx.fill();
       ctx.restore();
-      strokeText('キラーン☆', x, 145, 22, '#fde047');
+      strokeText(T('キラーン☆', 'Twinkle☆'), x, 145, 22, '#fde047');
     }
   }
 

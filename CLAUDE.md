@@ -1,9 +1,9 @@
-# そらぽんGames（sorapongames）
+# そらぽんGames（SoraponGames）
 
 自作ミニゲームを集めた、スマホ向けのゲームサイト。
 
-- 公開 URL: https://sora738.github.io/sorapongames/
-- リポジトリ: sora738/sorapongames（公開リポジトリ。GitHub Pages で main ブランチのルートから配信）
+- 公開 URL: https://sora738.github.io/SoraponGames/
+- リポジトリ: sora738/SoraponGames（2026-12-09 に sorapongames から改名。公開リポジトリ。GitHub Pages で main ブランチのルートから配信）
 - push すると 1〜2 分でサイトに反映される
 
 ## 返事・コメント
@@ -46,8 +46,18 @@ games/<id>/            … 公開ゲーム
 - 広場版と単体版の違いは `<script src="../common.js"></script>` の1行（とその説明コメント）だけにする
 - ゲームの本体（単体版）はデスクトップに置いてあり、ユーザーはそちらを編集する
   - 勘でマークシート: `C:\Users\bb20124032\Desktop\勘でマークシート（単体版）`（`Desktop\勘でマークシート` は最初の元ファイル。触らない）
+  - ぎりぎり横断歩道: `C:\Users\bb20124032\Desktop\ぎりぎり横断歩道`
 - 「更新して」と言われたら: 単体版を `games/<id>/` に上書きコピー → common.js の1行を戻す → 動作確認 → push
 - 広告や X 投稿ボタンなどゲーム内の変更も、単体版を正として作業する
+
+## 日本語 / English
+
+- 広場の右上で言語を選べる。選んだ言語は localStorage の `minigame:lang`（`ja` / `en`）に保存。未設定なら端末の言語（日本語以外は英語）
+- 広場はゲームを開くとき `?lang=ja|en` を付ける
+- すべてのゲームを英語対応にする。各ゲームは単体でも動くよう、自分で言語を決める（`?lang` → `minigame:lang` → 端末の言語 の順）
+  - やり方の例はぎりぎり横断歩道・勘でマークシートの「言語」の部分: `LANG` / `T(日本語, 英語)` / HTML の `data-en="英語"`
+- 新しいゲームを投稿するときに英語がなければ、英語の文言を足してよいかユーザーに聞く
+- registry.js には `title_en` / `description_en` / `controls_en` / `scoreLabel_en` も書く
 
 ## スマホ対応のルール
 

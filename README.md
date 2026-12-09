@@ -14,7 +14,7 @@ GitHub Pages で公開しています。
 
 ## ゲームごとのリンク
 
-`https://sora738.github.io/sorapongames/#ゲームのid` でそのゲームが直接開きます。
+`https://sora738.github.io/SoraponGames/#ゲームのid` でそのゲームが直接開きます。
 ゲーム画面の上にあるバーには、次のボタンがあります。
 
 - **←（広場へ）:** 一覧に戻る（スマホの「戻る」でも戻れます）

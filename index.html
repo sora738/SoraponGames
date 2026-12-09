@@ -47,7 +47,23 @@
     background: transparent;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  header { text-align: center; padding: 40px 16px 8px; }
+  header { position: relative; text-align: center; padding: 56px 16px 8px; }
+  /* 右上: 言語の切り替えと、広場の共有ボタン */
+  .topbar {
+    position: absolute; top: 10px; right: max(12px, env(safe-area-inset-right));
+    display: flex; gap: 8px; align-items: center;
+  }
+  .topbar button {
+    font: inherit; font-size: 13px; font-weight: bold; color: #475569;
+    background: rgba(255, 255, 255, 0.85); border: 1px solid #cbd5e1;
+    border-radius: 999px; padding: 7px 12px; cursor: pointer;
+    box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.3);
+  }
+  .topbar button:hover { background: #fff; }
+  .lang { display: flex; background: rgba(255, 255, 255, 0.85); border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px;
+    box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.3); }
+  .lang button { border: none; box-shadow: none; background: transparent; padding: 5px 10px; }
+  .lang button.on { background: #ea580c; color: #fff; }
   header h1 { margin: 0; font-size: clamp(26px, 8vw, 40px); letter-spacing: 1px; white-space: nowrap;
     color: #ea580c; text-shadow: 0 2px 0 #fff, 0 4px 12px rgba(234, 88, 12, 0.25); }
   header p { margin: 8px 0 0; color: #64748b; }
@@ -140,7 +156,7 @@
 
   /* スマホ: 少しコンパクトに */
   @media (max-width: 560px) {
-    header { padding-top: 28px; }
+    header { padding-top: 54px; }
     main { padding: 16px 12px 28px; gap: 10px; }
     .card { padding: 12px 14px; column-gap: 12px; }
     .card .icon { font-size: 48px; width: 80px; height: 80px; border-radius: 18px; }
@@ -237,7 +253,14 @@
 <body>
   <div id="home">
   <header>
-    <h1>🎮 そらぽんGames</h1>
+    <div class="topbar">
+      <div class="lang" role="group" aria-label="Language">
+        <button id="langJa" data-lang="ja">日本語</button>
+        <button id="langEn" data-lang="en">English</button>
+      </div>
+      <button id="shareSite" data-i18n="shareSite">🔗 共有</button>
+    </div>
+    <h1 data-i18n="siteTitle">🎮 そらぽんGames</h1>
     <input class="search" id="search" type="search" placeholder="ゲームを検索…" />
   </header>
   <main id="grid"></main>
@@ -245,11 +268,11 @@
 
   <div id="player" role="dialog" aria-modal="true">
     <div class="bar">
-      <button id="back" title="広場にもどる">←<span class="label"> 広場へ</span></button>
+      <button id="back" title="広場にもどる">←<span class="label" data-i18n="back"> 広場へ</span></button>
       <span class="title" id="playerTitle"></span>
-      <button id="share" title="このゲームのリンクを共有">🔗<span class="label"> リンク</span></button>
-      <button id="reload" title="やり直す">↻<span class="label"> やり直す</span></button>
-      <button id="menuBtn" title="ほかのゲーム" aria-haspopup="true" aria-expanded="false">☰<span class="label"> ほかのゲーム</span></button>
+      <button id="share" title="このゲームのリンクを共有">🔗<span class="label" data-i18n="share"> リンク</span></button>
+      <button id="reload" title="やり直す">↻<span class="label" data-i18n="reload"> やり直す</span></button>
+      <button id="menuBtn" title="ほかのゲーム" aria-haspopup="true" aria-expanded="false">☰<span class="label" data-i18n="menu"> ほかのゲーム</span></button>
     </div>
     <iframe id="frame" title="ゲーム" allow="fullscreen; autoplay; gamepad; clipboard-write; web-share"></iframe>
   </div>
@@ -283,6 +306,60 @@
   const toastEl = document.getElementById("toast");
   let current = null;
 
+  // ---- 言語（日本語 / English） ----
+  // 選んだ言語は localStorage に保存する（ゲームも同じキーを見て言語を合わせる）
+  const LANG_KEY = "minigame:lang";
+  const TEXT = {
+    ja: {
+      siteName: "そらぽんGames", siteTitle: "🎮 そらぽんGames", search: "ゲームを検索…",
+      shareSite: "🔗 共有", shareSiteTitle: "そらぽんGamesのリンクを共有",
+      back: " 広場へ", backTitle: "広場にもどる", share: " リンク", shareTitle: "このゲームのリンクを共有",
+      reload: " やり直す", menu: " ほかのゲーム", game: "ゲーム",
+      best: "ベスト", draft: "下書き", controls: "操作", playing: "プレイ中", toHome: "広場（一覧）にもどる",
+      empty: "まだゲームがありません<br>近日公開！", notFound: "見つかりませんでした",
+      gameNotFound: "ゲームが見つかりませんでした", copied: "リンクをコピーしました",
+      copyPrompt: "このリンクをコピーしてください", siteShareText: "そらぽんGames - スマホで遊べるミニゲーム",
+    },
+    en: {
+      siteName: "Sorapon Games", siteTitle: "🎮 Sorapon Games", search: "Search games…",
+      shareSite: "🔗 Share", shareSiteTitle: "Share a link to Sorapon Games",
+      back: " Home", backTitle: "Back to home", share: " Link", shareTitle: "Share a link to this game",
+      reload: " Restart", menu: " More games", game: "Game",
+      best: "Best", draft: "Draft", controls: "Controls", playing: "Playing", toHome: "Back to home (game list)",
+      empty: "No games yet<br>Coming soon!", notFound: "No games found",
+      gameNotFound: "Game not found", copied: "Link copied",
+      copyPrompt: "Copy this link", siteShareText: "Sorapon Games - mini games for your phone",
+    },
+  };
+  let lang = (() => {
+    try { const s = localStorage.getItem(LANG_KEY); if (s === "ja" || s === "en") return s; } catch (_) {}
+    return /^ja/i.test(navigator.language || "") ? "ja" : "en";
+  })();
+  const t = (key) => TEXT[lang][key];
+  // ゲームの項目（title など）を今の言語で返す。英語は title_en などに書く（なければ日本語）
+  const tr = (g, field) => (lang === "en" && g[field + "_en"]) || g[field];
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    search.placeholder = t("search");
+    document.getElementById("shareSite").title = t("shareSiteTitle");
+    document.getElementById("back").title = t("backTitle");
+    document.getElementById("share").title = t("shareTitle");
+    document.getElementById("reload").title = t("reload").trim();
+    menuBtn.title = t("menu").trim();
+    menu.setAttribute("aria-label", t("menu").trim());
+    frame.title = t("game");
+    document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+    if (!current) document.title = t("siteName");
+  }
+  document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
+    lang = b.dataset.lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    applyLang();
+    render();
+  }));
+
   // 下書きゲームを一覧の先頭に追加（PC で確認しているときだけ読み込まれる）
   if (Array.isArray(window.DRAFT_GAMES)) {
     GAMES.unshift(...DRAFT_GAMES.map((g) => ({ ...g, draft: true })));
@@ -299,7 +376,7 @@
     return escapeHtml(g.emoji || "🎮");
   }
 
-  // ゲームを直接開くためのリンク（例: https://…/sorapongames/#my-game）
+  // ゲームを直接開くためのリンク（例: https://…/SoraponGames/#my-game）
   function gameUrl(g) {
     return location.href.split("#")[0] + "#" + encodeURIComponent(g.id);
   }
@@ -314,23 +391,24 @@
 
   function bestText(game) {
     const best = MiniGame.getBest(game.id);
-    return `🏆 ${escapeHtml(game.scoreLabel || "ベスト")}: ${best === null ? "—" : best}`;
+    return `🏆 ${escapeHtml(tr(game, "scoreLabel") || t("best"))}: ${best === null ? "—" : best}`;
   }
 
   function render() {
     grid.innerHTML = "";
     if (GAMES.length === 0) {
-      grid.innerHTML = '<div class="empty"><div class="big">🕹️</div>まだゲームがありません<br>近日公開！</div>';
+      grid.innerHTML = `<div class="empty"><div class="big">🕹️</div>${t("empty")}</div>`;
       search.style.display = "none";
       return;
     }
     search.style.display = "";
     const q = search.value.trim().toLowerCase();
+    // 日本語・英語のどちらの名前や説明でも検索できる
     const list = GAMES.filter((g) =>
-      (g.title + (g.description || "")).toLowerCase().includes(q)
+      [g.title, g.description, g.title_en, g.description_en].join(" ").toLowerCase().includes(q)
     );
     if (list.length === 0) {
-      grid.innerHTML = '<p class="empty">見つかりませんでした</p>';
+      grid.innerHTML = `<p class="empty">${t("notFound")}</p>`;
       return;
     }
     for (const g of list) {
@@ -340,9 +418,9 @@
       card.style.setProperty("--c", g.color || "#6366f1");
       card.innerHTML = `
         <div class="icon">${iconHtml(g)}</div>
-        <h2>${escapeHtml(g.title)}${g.draft ? ' <span class="draft-badge">下書き</span>' : ""}</h2>
-        <div class="desc">${escapeHtml(g.description)}</div>
-        ${g.controls ? `<div class="controls">操作: ${escapeHtml(g.controls)}</div>` : ""}
+        <h2>${escapeHtml(tr(g, "title"))}${g.draft ? ` <span class="draft-badge">${t("draft")}</span>` : ""}</h2>
+        <div class="desc">${escapeHtml(tr(g, "description"))}</div>
+        ${g.controls ? `<div class="controls">${t("controls")}: ${escapeHtml(tr(g, "controls"))}</div>` : ""}
         <div class="best">${bestText(g)}</div>`;
       grid.appendChild(card);
     }
@@ -353,14 +431,14 @@
     const items = GAMES.map((g) => `
       <a href="#${encodeURIComponent(g.id)}" data-id="${escapeHtml(g.id)}" class="${g === current ? "current" : ""}">
         <span class="e">${iconHtml(g)}</span>
-        <span class="t">${escapeHtml(g.title)}${g.draft ? ' <span class="draft-badge">下書き</span>' : ""}</span>
-        ${g === current ? '<span class="now">プレイ中</span>' : ""}
+        <span class="t">${escapeHtml(tr(g, "title"))}${g.draft ? ` <span class="draft-badge">${t("draft")}</span>` : ""}</span>
+        ${g === current ? `<span class="now">${t("playing")}</span>` : ""}
       </a>`).join("");
     menu.innerHTML = `
-      <h3>ほかのゲーム</h3>
+      <h3>${t("menu").trim()}</h3>
       ${items}
       <hr>
-      <a href="#" data-id=""><span class="e">🏠</span><span class="t">広場（一覧）にもどる</span></a>`;
+      <a href="#" data-id=""><span class="e">🏠</span><span class="t">${t("toHome")}</span></a>`;
   }
 
   function openMenu() {
@@ -395,7 +473,8 @@
     next.removeAttribute("src");
     if (path) {
       // 毎回最新の版のゲームを開く（? の後ろの目印はゲームの動きには影響しない）
-      next.src = path + (path.includes("?") ? "&" : "?") + FRESH;
+      // lang= でゲームに今の言語を伝える
+      next.src = path + (path.includes("?") ? "&" : "?") + FRESH + "&lang=" + lang;
       // 読み込み後にキー入力がゲームに届くようフォーカス
       next.addEventListener("load", () => {
         try { next.contentWindow.focus(); } catch (_) {}
@@ -414,8 +493,8 @@
     if (g) {
       if (current === g) return;
       current = g;
-      playerTitle.textContent = `${g.emoji || "🎮"} ${g.title}`;
-      document.title = `${g.title} - そらぽんGames`;
+      playerTitle.textContent = `${g.emoji || "🎮"} ${tr(g, "title")}`;
+      document.title = `${tr(g, "title")} - ${t("siteName")}`;
       loadFrame(g.path);
       player.classList.add("open");
       document.body.classList.add("playing");
@@ -424,14 +503,14 @@
     if (id) {
       // 存在しないゲームのリンクで来た場合
       history.replaceState(null, "", location.pathname + location.search);
-      toast("ゲームが見つかりませんでした");
+      toast(t("gameNotFound"));
     }
     if (current) {
       current = null;
       player.classList.remove("open");
       document.body.classList.remove("playing");
       loadFrame(null);
-      document.title = "そらぽんGames";
+      document.title = t("siteName");
       closeMenu();
       render();
     }
@@ -461,13 +540,11 @@
   });
 
   // ---- リンク共有 ----
-  async function shareCurrent() {
-    if (!current) return;
-    const url = gameUrl(current);
-    // スマホでは共有メニュー、PC ではクリップボードにコピー
+  // スマホでは共有メニュー、PC ではクリップボードにコピー
+  async function shareLink(title, text, url) {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ title: current.title, text: `${current.title} - そらぽんGames`, url });
+        await navigator.share({ title, text, url });
         return;
       } catch (e) {
         if (e.name === "AbortError") return; // ユーザーがキャンセル
@@ -475,14 +552,25 @@
     }
     try {
       await navigator.clipboard.writeText(url);
-      toast("リンクをコピーしました");
+      toast(t("copied"));
     } catch (_) {
-      prompt("このリンクをコピーしてください", url);
+      prompt(t("copyPrompt"), url);
     }
+  }
+  // 今開いているゲームのリンク
+  function shareCurrent() {
+    if (!current) return;
+    const title = tr(current, "title");
+    shareLink(title, `${title} - ${t("siteName")}`, gameUrl(current));
+  }
+  // 広場（そらぽんGames）自体のリンク
+  function shareSite() {
+    shareLink(t("siteName"), t("siteShareText"), location.href.split("#")[0].split("?")[0]);
   }
 
   document.getElementById("back").addEventListener("click", closeGame);
   document.getElementById("share").addEventListener("click", shareCurrent);
+  document.getElementById("shareSite").addEventListener("click", shareSite);
   document.getElementById("reload").addEventListener("click", () => {
     if (current) loadFrame(current.path);
   });
@@ -502,6 +590,7 @@
   search.addEventListener("input", render);
   // 長押しメニュー・文字選択の防止は common.js でやっている
 
+  applyLang();
   render();
   // リンク（#id 付き）で直接開かれた場合
   if (location.hash) syncWithHash();

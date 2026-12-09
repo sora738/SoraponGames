@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<!-- スマホで拡大・縮小されないようにする（消さない） -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ぎりぎり横断歩道">
+<link rel="manifest" href="manifest.json">
+<title>ぎりぎり横断歩道</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* ページ全体は固定して動かさない（上下にスライドする・引っ張ると伸びるのを防ぐ） */
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    position: fixed; inset: 0;
+    font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    color: #1e293b;
+    background: #0f172a;
+    /* 長押しで文字が選択される・メニューが出るのを防ぐ */
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation; /* ダブルタップ拡大を防ぐ */
+    /* iPhone のノッチなどに重ならないよう余白を取る */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #app { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; }
+  #stage { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+  #cv { position: absolute; left: 0; top: 0; display: block; }
+
+  /* 操作ボタン */
+  #controls {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    padding: 10px 10px 12px; background: #0f172a;
+  }
+  .act {
+    font: inherit; font-weight: 900; font-size: 19px; color: #fff;
+    border: none; border-radius: 16px; padding: 12px 2px 10px; cursor: pointer;
+    transition: opacity .15s, filter .15s;
+  }
+  .act small { display: block; font-size: 11px; font-weight: bold; opacity: .9; margin-bottom: 2px; }
+  .act.walk { background: #22c55e; box-shadow: 0 5px 0 #15803d; }
+  .act.run  { background: #f59e0b; box-shadow: 0 5px 0 #b45309; }
+  .act.dash { background: #ef4444; box-shadow: 0 5px 0 #b91c1c; }
+  .act:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  .act:disabled { opacity: .3; filter: grayscale(.7); cursor: default; }
+  .act.on { opacity: 1; filter: none; outline: 3px solid #fde047; outline-offset: 2px; }
+
+  /* タイトル・結果の画面 */
+  .ov {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(15, 23, 42, .55);
+  }
+  .hidden { display: none; }
+  .card {
+    background: #fff; border-radius: 20px; padding: 20px 18px; width: min(90%, 340px);
+    text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    max-height: 94%; overflow-y: auto;
+  }
+  .logo {
+    font-size: 40px; font-weight: 900; line-height: 1.1; color: #ef4444;
+    text-shadow: 3px 3px 0 #0f172a; letter-spacing: 1px;
+  }
+  .zebra {
+    height: 12px; margin: 10px auto 12px; width: 80%; border-radius: 3px;
+    background: repeating-linear-gradient(90deg, #334155 0 14px, #f8fafc 14px 28px);
+    border: 2px solid #334155;
+  }
+  .rules { text-align: left; font-size: 14.5px; line-height: 1.65; margin: 0 0 16px; padding-left: 1.2em; }
+  .rules li { margin-bottom: 6px; }
+  .howtoTitle { font-size: 24px; font-weight: 900; color: #0f172a; margin-bottom: 10px; }
+  .bestline { font-size: 16px; margin-bottom: 14px; }
+  .btn {
+    font: inherit; font-size: 20px; font-weight: bold;
+    padding: 14px 40px; border: none; border-radius: 999px;
+    background: #f97316; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #c2410c;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c2410c; }
+  .btn.sub { background: #64748b; box-shadow: 0 4px 0 #334155; font-size: 15px; padding: 10px 28px; margin-top: 10px; }
+  /* 結果画面：カードの下に広告の枠を置くので縦に並べる */
+  #result { flex-direction: column; gap: 12px; padding: 10px 0; }
+  #result .card { padding: 14px 16px; flex-shrink: 0; }
+  #rTitle { font-size: 30px; font-weight: 900; margin-bottom: 2px; }
+  #rTitle.safe { color: #16a34a; }
+  #rTitle.out { color: #dc2626; }
+  #rMain { font-size: 14px; }
+  #rMain b { font-size: 26px; color: #0f172a; margin: 0 2px; }
+  #rScore { font-size: 42px; font-weight: 900; color: #f97316; line-height: 1.15; margin: 2px 0; }
+  #rScore small { font-size: 18px; }
+  #rNew { color: #e11d48; font-weight: 900; min-height: 1.2em; font-size: 14px; }
+  #rBest { font-size: 12px; color: #64748b; }
+  #rComment {
+    background: #fef3c7; border-radius: 12px; padding: 8px 12px; margin: 8px 0 10px;
+    font-weight: bold; font-size: 14px; line-height: 1.5;
+  }
+  .rBtns { display: flex; gap: 8px; justify-content: center; align-items: center; }
+  .rBtns .btn { padding: 12px 22px; font-size: 18px; }
+  .rBtns .btn.sub { margin-top: 0; font-size: 14px; padding: 12px 16px; }
+  /* あとで「Xに投稿」ボタンを入れる場所（今は空き） */
+  #shareSlot { min-height: 60px; margin: 4px 0 12px; display: flex; align-items: center; justify-content: center; }
+  /* あとで広告を入れる場所（今は空き）。
+     画面に余裕があれば 高さ250（300×250の広告が入る）、せまい画面では縮んで最低でも高さ100 */
+  #adSlot { width: 320px; max-width: 94%; flex: 0 1 250px; min-height: 100px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+
+    <!-- タイトル画面 -->
+    <div id="title" class="ov">
+      <div class="card">
+        <div class="logo">ぎりぎり<br>横断歩道</div>
+        <div class="zebra"></div>
+        <div class="bestline">ベスト <b id="best">-</b> 点</div>
+        <button id="start" class="btn">スタート</button><br>
+        <button id="howtoBtn" class="btn sub">遊び方</button>
+      </div>
+    </div>
+
+    <!-- 遊び方の画面 -->
+    <div id="howto" class="ov hidden">
+      <div class="card">
+        <div class="howtoTitle">遊び方</div>
+        <ul class="rules">
+          <li>青信号のうちに「渡る」で出発！</li>
+          <li>「渡る」→「走る」→「猛ダッシュ」の順にスピードアップ。<b>元には戻せない！</b></li>
+          <li>とちゅうで車や石などのハプニングが起こることも</li>
+          <li>青が点滅しはじめて <b>5回目で赤</b> になる</li>
+          <li>赤になる瞬間に<b>ぎりぎり</b>で渡りきるほど高得点（最高1000点）</li>
+          <li>赤までに渡れないと……</li>
+        </ul>
+        <button id="howtoClose" class="btn">とじる</button>
+      </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result" class="ov hidden">
+      <div class="card">
+        <div id="rTitle"></div>
+        <div id="rMain"></div>
+        <div id="rScore"></div>
+        <div id="rNew"></div>
+        <div id="rBest"></div>
+        <div id="rComment"></div>
+        <!-- ここにあとで「Xに投稿」ボタンを入れる -->
+        <div id="shareSlot"></div>
+        <div class="rBtns">
+          <button id="again" class="btn">もう一回</button>
+          <button id="toTitle" class="btn sub">タイトルへ</button>
+        </div>
+      </div>
+      <!-- ここにあとで広告を入れる -->
+      <div id="adSlot"></div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button class="act walk" data-m="1" disabled><small>①</small>渡る</button>
+    <button class="act run" data-m="2" disabled><small>②</small>走る</button>
+    <button class="act dash" data-m="3" disabled><small>③</small>猛ダッシュ</button>
+  </div>
+</div>
+
+<!-- ミニゲーム広場用（広場の自己ベスト一覧・「広場で開く」ボタン）。単体で使うときはこの1行を消す -->
+<script src="../common.js"></script>
+<script>
+  // ================== 自己ベスト ==================
+  // このゲーム単体で保存する。そらぽんGamesに載せたとき（common.js があるとき）は一覧にも知らせる
+  const MG = window.MiniGame || null;
+  const GAME_ID = 'girigiri-crossing'; // ゲームの id（半角英数字とハイフン）
+  const BEST_KEY = 'minigame:best:' + GAME_ID; // そらぽんGamesと同じ保存名
+  function getBest() {
+    try { const v = localStorage.getItem(BEST_KEY); return v === null ? null : Number(v); }
+    catch (e) { return null; }
+  }
+  // 記録を保存し、新記録なら true を返す（大きいほど良い記録の場合）
+  function saveBest(score) {
+    if (MG) return MG.submit(GAME_ID, score);
+    const prev = getBest();
+    const isRecord = prev === null || score > prev;
+    try { if (isRecord) localStorage.setItem(BEST_KEY, String(score)); } catch (e) {}
+    return isRecord;
+  }
+
+  // 長押しで文字が選択される・メニューが出るのを防ぐ
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
+
+  // ================== 設定 ==================
+  const SPEED = [0, 1.4, 3.2, 6.5];      // 待機・渡る・走る・猛ダッシュ の速さ（m/秒）
+  const FREQ  = [0, 7, 13, 22];          // 足の動きの速さ
+  const BLINK = 0.8;                     // 点滅1回の長さ（秒）。消える→つく で1回
+  const FOLLOW = 4;                      // カメラは男の人の何m後ろにいるか
+  const CAM_H = 4.8;                     // カメラの高さ（m）
+  const FONT = '"Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif';
+  const SKIN = '#f1c27d';
+  const CAR_COLORS = ['#ef4444', '#3b82f6', '#f8fafc', '#facc15', '#10b981', '#a855f7', '#1f2937', '#f97316'];
+  const MODE_LABEL = ['', 'てくてく…', 'タッタッタッ！', 'ダダダダダッ!!'];
+  const MODE_COLOR = ['#fff', '#22c55e', '#f59e0b', '#ef4444'];
+
+  // 障害物のシーン（type, 長さ秒）
+  const EVENT_TYPES = [
+    { type: 'car',    dur: 1.8 },  // 左折車が前を横切る → 止まる
+    { type: 'stone',  dur: 1.5 },  // 石につまずいて転ぶ → 止まる
+    { type: 'pigeon', dur: 2.0 },  // ハトの群れ → 遅くなる
+    { type: 'lace',   dur: 1.3 },  // 靴ひもを結び直す → 止まる
+    { type: 'bike',   dur: 1.6 },  // 自転車をよける → 遅くなる
+  ];
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ================== 画面 ==================
+  const stage = document.getElementById('stage');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1, HY = 0, F = 0;
+  let camZ = -FOLLOW, camX = 0;
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    W = r.width; H = r.height;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    HY = H * 0.2;   // 地平線の高さ
+    F = H * 0.5;    // 遠近の強さ
+  }
+  window.addEventListener('resize', resize);
+
+  // 3D（x:左右, z:奥行き, y:高さ）→ 画面の位置
+  function proj(x, z, y = 0) {
+    const r = Math.max(0.3, z - camZ);
+    const s = F / r;
+    return { x: W / 2 + (x - camX) * s, y: HY + (CAM_H - y) * s, s };
+  }
+  const gy = z => HY + CAM_H * F / Math.max(0.3, z - camZ);
+
+  // ================== ゲームの状態 ==================
+  let G = null;
+
+  function newGame() {
+    const L = Math.round(rand(14, 22) * 2) / 2;              // 横断歩道の長さ（毎回少し変わる）
+    const n = clamp(2 * Math.round(L / 7), 4, 6);            // 車線の数
+    const laneW = L / n;
+    const Tf = rand(4.5, 8.5) + (L - 14) * 0.15;             // 点滅が始まる時刻
+    const Tred = Tf + 4 * BLINK;                              // 5回目の点滅で赤
+
+    // 障害物を1〜3個ランダムに選ぶ
+    const pool = EVENT_TYPES.slice().sort(() => Math.random() - 0.5);
+    const count = 1 + (Math.random() < 0.6 ? 1 : 0) + (Tf > 7.5 && Math.random() < 0.5 ? 1 : 0);
+    const events = [];
+    let at = rand(0.8, 2.2);
+    for (let i = 0; i < count; i++) {
+      events.push({ ...pool[i], at });
+      at += pool[i].dur + rand(0.6, 2.0);
+    }
+
+    // 信号待ちの車
+    const cars = [];
+    for (let i = 0; i < n; i++) {
+      if (Math.random() < 0.75) {
+        const dir = i < n / 2 ? 1 : -1; // 手前の車線は左→右、奥の車線は右→左
+        cars.push({ lane: i, x: -dir * 6.3, z: (i + 0.5) * laneW, dir,
+          color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)], v: 0, state: 'wait', delay: 0 });
+      }
+    }
+
+    // 向こう側のビル
+    const buildings = [];
+    const BCOL = ['#94a3b8', '#cbd5e1', '#a8a29e', '#fca5a5', '#fde68a', '#93c5fd', '#d6d3d1'];
+    for (let x = -34; x < 34;) {
+      const w = rand(3, 8);
+      buildings.push({ x, w, h: rand(5, 16), col: BCOL[Math.floor(Math.random() * BCOL.length)] });
+      x += w + rand(0.2, 1.2);
+    }
+
+    G = {
+      phase: 'title', L, n, laneW, Tf, Tred, t: 0, realT: 0,
+      mode: 0, z: 0, x: 0, y: 0, rot: 0, vx: 0, vy: 0, ph: 0,
+      events, active: null, objs: [], cars, parts: [], buildings,
+      tFinish: null, gap: null, redDone: false, redAt: 0, ff: false,
+      hit: null, pop: null, shake: 0, flash: 0, introT: 0, spawnAcc: 0, sweatAcc: 0,
+    };
+  }
+
+  // ================== 信号 ==================
+  function lightState() {
+    if (G.phase === 'title' || G.phase === 'intro') return 'green';
+    if (G.t >= G.Tred) return 'red';
+    if (G.t < G.Tf) return 'green';
+    const k = Math.floor((G.t - G.Tf) / (BLINK / 2));
+    return k % 2 === 0 ? 'off' : 'green';
+  }
+
+  // ================== 操作 ==================
+  const actBtns = [...document.querySelectorAll('.act')];
+  function setButtons() {
+    actBtns.forEach(b => {
+      const m = Number(b.dataset.m);
+      b.disabled = !(G.phase === 'play' && G.mode === m - 1);
+      b.classList.toggle('on', G.mode === m && (G.phase === 'play'));
+    });
+  }
+  function pressMode(m) {
+    if (!G || G.phase !== 'play' || G.mode !== m - 1) return; // ①→②→③ の順だけ
+    G.mode = m;
+    setButtons();
+  }
+  actBtns.forEach(b => b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    pressMode(Number(b.dataset.m));
+  }));
+  // パソコン用：スペースキー / 1・2・3キー
+  document.addEventListener('keydown', e => {
+    if (!G) return;
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); pressMode(G.mode + 1); }
+    if (e.key === '1' || e.key === '2' || e.key === '3') pressMode(Number(e.key));
+  });
+
+  function popText(text, color, size = 34) {
+    G.pop = { text, color, size, t: 0 };
+  }
+
+  // ================== 画面の切りかえ ==================
+  const titleEl = document.getElementById('title');
+  const resultEl = document.getElementById('result');
+  const bestEl = document.getElementById('best');
+  function showBest() { const b = getBest(); bestEl.textContent = b === null ? '-' : b; }
+
+  function startGame() {
+    newGame();
+    G.phase = 'intro';
+    G.introT = 1.8;
+    titleEl.classList.add('hidden');
+    resultEl.classList.add('hidden');
+    setButtons();
+  }
+  document.getElementById('start').addEventListener('click', startGame);
+  // 遊び方の画面を開く・とじる
+  const howtoEl = document.getElementById('howto');
+  document.getElementById('howtoBtn').addEventListener('click', () => {
+    titleEl.classList.add('hidden'); howtoEl.classList.remove('hidden');
+  });
+  document.getElementById('howtoClose').addEventListener('click', () => {
+    howtoEl.classList.add('hidden'); titleEl.classList.remove('hidden');
+  });
+  document.getElementById('again').addEventListener('click', startGame);
+  document.getElementById('toTitle').addEventListener('click', () => {
+    newGame();
+    showBest();
+    resultEl.classList.add('hidden');
+    titleEl.classList.remove('hidden');
+    setButtons();
+  });
+
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  function showResult() {
+    G.phase = 'result';
+    const gapC = Math.max(0, Math.floor(G.gap * 100 + 1e-6)); // 0.01秒単位
+    const score = Math.max(0, 1000 - gapC * 4);              // 0.00秒=1000点, 0.01秒ごとに-4点, 2.50秒以上=0点
+    const isRecord = saveBest(score);
+    let comment;
+    if (score === 1000) comment = '神業！！ 赤とぴったり同時。もはやキミが信号だ。';
+    else if (score >= 980) comment = pick(['ほぼ0秒…！ ぎりぎりの申し子。', '信号の気持ちが分かってるね。こわいくらい。']);
+    else if (score >= 900) comment = pick(['やるじゃん。でもまだ「ぎりぎり」とは言えないな？', 'おしい！ あと一歩攻められたはず。']);
+    else if (score >= 700) comment = pick(['余裕ありすぎ。ビビってるの？', 'それ、ちょっと安全運転すぎない？']);
+    else if (score >= 400) comment = pick(['それはもう、ただの「横断」では？', 'ぎりぎりの意味、辞書で引いてきて。']);
+    else if (score > 0) comment = pick(['安全第一の模範的歩行者。…ゲームの趣旨わかってる？', '信号「え、もう渡ったの？ 早くない？」']);
+    else comment = pick(['早すぎ！ 青のうちにのんびり渡っただけ！', '0点。交通安全教室なら満点だったのにね。']);
+
+    document.getElementById('rTitle').textContent = 'セーフ！';
+    document.getElementById('rTitle').className = 'safe';
+    document.getElementById('rMain').innerHTML = `赤になる <b>${(gapC / 100).toFixed(2)}</b> 秒前に渡りきった`;
+    document.getElementById('rScore').innerHTML = `${score}<small> 点</small>`;
+    document.getElementById('rNew').textContent = isRecord ? '★ 自己ベスト更新！ ★' : '';
+    const b = getBest();
+    document.getElementById('rBest').textContent = b === null ? '' : `ベスト ${b} 点`;
+    document.getElementById('rComment').textContent = comment;
+    resultEl.classList.remove('hidden');
+    setButtons();
+  }
+
+  function showGameOver() {
+    G.phase = 'over';
+    const left = Math.max(0, G.L - G.z);
+    let comment;
+    if (G.mode === 0) comment = 'そもそも渡る気あった？？';
+    else if (G.mode < 3) comment = pick(['猛ダッシュって知ってる？ ボタン、まだ残ってたよ。', '本気、出し惜しみしたね？']);
+    else comment = pick(['信号は、キミを待ってくれない。', 'ぎりぎりを攻めすぎた結果がこれだよ！',
+      '車「えっ、まだいたの？」', '空の旅、楽しかった？', 'お星さまになっちゃった…☆']);
+    document.getElementById('rTitle').textContent = 'GAME OVER';
+    document.getElementById('rTitle').className = 'out';
+    document.getElementById('rMain').innerHTML = `あと <b>${left.toFixed(1)}</b> m 足りなかった…`;
+    document.getElementById('rScore').innerHTML = `0<small> 点</small>`;
+    document.getElementById('rNew').textContent = '';
+    const b = getBest();
+    document.getElementById('rBest').textContent = b === null ? '' : `ベスト ${b} 点`;
+    document.getElementById('rComment').textContent = comment;
+    resultEl.classList.remove('hidden');
+    setButtons();
+  }
+
+  // ================== 障害物 ==================
+  function startEvent(ev) {
+    G.active = { ...ev, t0: G.t };
+    const z = G.z;
+    switch (ev.type) {
+      case 'car':
+        G.objs.push({ kind: 'tcar', x: -10, z: z + 2.4, dir: 1, v: 11,
+          color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] });
+        popText('左折車!? ストップ！', '#fde047');
+        break;
+      case 'stone':
+        G.objs.push({ kind: 'stone', x: G.x + 0.06, z: z + 0.35 });
+        setTimeout(() => { if (G.active && G.active.type === 'stone') popText('ズテッ！ 石につまずいた！', '#fde047'); }, 250);
+        break;
+      case 'pigeon':
+        for (let i = 0; i < 8; i++) {
+          G.objs.push({ kind: 'pigeon', x: rand(-1.6, 1.6), z: z + rand(0.6, 3.2), y: 0, fly: false,
+            vx: 0, vy: 0, face: Math.random() < 0.5 ? 1 : -1, seed: Math.random() * 10 });
+        }
+        popText('ハトの大群が…！', '#fde047');
+        break;
+      case 'lace':
+        popText('靴ひもがほどけた…', '#fde047');
+        break;
+      case 'bike':
+        G.objs.push({ kind: 'bike', x: 0.75, z: z + 5.5, vz: -4.5 });
+        popText('自転車が来た！ よけろ！', '#fde047');
+        break;
+    }
+  }
+  // 障害物シーン中のスピードの倍率（シーン以外は 1）
+  function evMult() {
+    const a = G.active;
+    if (!a) return 1;
+    const e = G.t - a.t0;
+    switch (a.type) {
+      case 'car': return 0;
+      case 'stone': return e < 0.25 ? 1 : 0;
+      case 'pigeon': return 0.4;
+      case 'lace': return 0;
+      case 'bike': return 0.5;
+    }
+    return 1;
+  }
+
+  // ================== 更新 ==================
+  function update(dt) {
+    G.realT += dt;
+    if (G.pop) G.pop.t += dt;
+    G.shake = Math.max(0, G.shake - dt);
+    G.flash = Math.max(0, G.flash - dt * 2.5);
+
+    if (G.phase === 'intro') {
+      G.introT -= dt;
+      if (G.introT <= 0) { G.phase = 'play'; setButtons(); popText('青信号！ わたれ！', '#4ade80'); }
+    } else if (G.phase === 'play') updatePlay(dt);
+    else if (G.phase === 'finished' || G.phase === 'result') updateFinished(dt);
+    else if (G.phase === 'hit' || G.phase === 'over') updateHit(dt);
+
+    updateObjs(dt);
+    updateCars(dt);
+    updateParts(dt);
+
+    // 自転車をよけるときだけ横にずれる
+    if (G.phase !== 'hit' && G.phase !== 'over') {
+      const tx = (G.active && G.active.type === 'bike') ? -0.7 : 0;
+      G.x += (tx - G.x) * Math.min(1, dt * 6);
+    }
+    if (G.phase === 'finished' || G.phase === 'result') {
+      // 渡りきった後は少し引いて道路も見せる（なめらかに動かす）
+      camZ += (Math.min(G.z - FOLLOW, G.L - 5) - camZ) * Math.min(1, dt * 3);
+    } else camZ = G.z - FOLLOW;
+  }
+
+  function updatePlay(dt) {
+    const tEnd = Math.min(G.t + dt, G.Tred);
+
+    // 障害物シーンを始める（点滅より前だけ）
+    if (!G.active && G.events.length) {
+      const ev = G.events[0];
+      if (G.t >= ev.at) {
+        if (G.t + ev.dur > G.Tf - 0.2 || G.z > G.L - 3) G.events.shift(); // 間に合わないシーンはなし
+        else if (G.mode > 0) { G.events.shift(); startEvent(ev); }
+      }
+    }
+    if (G.active && G.t - G.active.t0 >= G.active.dur) G.active = null;
+
+    const m = G.mode > 0 ? evMult() : 0;
+    const v = SPEED[G.mode] * m;
+    const step = tEnd - G.t;
+    if (v > 0) {
+      G.ph += step * FREQ[G.mode] * (0.5 + 0.5 * m);
+      const nz = G.z + v * step;
+      if (nz >= G.L) {
+        // 渡りきった正確な時刻
+        G.tFinish = G.t + (G.L - G.z) / v;
+        G.z = nz; G.t = tEnd;
+        finish();
+        return;
+      }
+      G.z = nz;
+      spawnRunParticles(step);
+    }
+    G.t = tEnd;
+    if (G.t >= G.Tred) startHit();
+  }
+
+  function spawnRunParticles(dt) {
+    if (G.mode >= 2) {
+      G.spawnAcc += dt * (G.mode === 3 ? 30 : 12);
+      while (G.spawnAcc >= 1) {
+        G.spawnAcc--;
+        G.parts.push({ x: G.x + rand(-0.15, 0.15), z: G.z - 0.1, y: 0.05, vx: rand(-0.5, 0.5), vy: rand(0.2, 0.7), vz: 0, g: 0,
+          life: 0, max: 0.6, r: rand(0.08, 0.17), col: '214,196,160', grow: 1 });
+      }
+    }
+    if (G.mode === 3) {
+      G.sweatAcc += dt * 10;
+      while (G.sweatAcc >= 1) {
+        G.sweatAcc--;
+        G.parts.push({ x: G.x + rand(-0.15, 0.15), z: G.z, y: 1.75, vx: rand(-1.4, 1.4), vy: rand(1, 2.2), vz: 0, g: 7,
+          life: 0, max: 0.5, r: 0.035, col: '125,211,252', grow: 0 });
+      }
+    }
+  }
+
+  function finish() {
+    G.phase = 'finished';
+    G.active = null;
+    G.gap = G.Tred - G.tFinish;
+    setButtons();
+    popText('わたりきった！', '#7dd3fc');
+  }
+
+  function updateFinished(dt) {
+    const scale = (!G.redDone && G.Tred - G.t > 1.2) ? 4 : 1; // 赤まで長いときは早送り
+    G.ff = scale > 1;
+    G.t += dt * scale;
+    if (G.z < G.L + 1.2) { G.z = Math.min(G.L + 1.2, G.z + SPEED[1] * dt); G.ph += dt * FREQ[1]; }
+    if (!G.redDone && G.t >= G.Tred) {
+      G.redDone = true; G.redAt = G.realT;
+      carsGo(null);
+      popText('赤になった！', '#f87171');
+    }
+    if (G.redDone && G.phase === 'finished' && G.realT - G.redAt > 1.5) showResult();
+  }
+
+  function carsGo(except) {
+    G.cars.forEach(c => {
+      if (c !== except && c.state === 'wait') { c.state = 'go'; c.v = 0; c.delay = rand(0.2, 0.7); }
+    });
+  }
+
+  function startHit() {
+    G.phase = 'hit';
+    G.active = null;
+    setButtons();
+    const li = clamp(Math.floor(G.z / G.laneW), 0, G.n - 1);
+    const dir = li < G.n / 2 ? 1 : -1;
+    let car = G.cars.find(c => c.lane === li);
+    if (!car) {
+      car = { lane: li, x: -dir * 26, z: G.z, dir, color: '#dc2626', v: 24, state: 'hit', delay: 0 };
+      G.cars.push(car);
+    } else { car.state = 'hit'; car.v = 0; }
+    G.hit = { t: 0, car, contact: false, ct: 0, dir, exitX: W / 2 };
+    carsGo(car);
+    popText('プップーーッ!!', '#fde047');
+  }
+
+  function updateHit(dt) {
+    const h = G.hit, c = h.car;
+    h.t += dt;
+    c.z += (G.z - c.z) * Math.min(1, dt * 8);
+    if (h.t > 0.45) {
+      if (!h.contact) {
+        c.v += 50 * dt;
+        // タイヤの煙
+        if (Math.random() < 0.6) G.parts.push({ x: c.x - c.dir * 1.4, z: c.z, y: 0.1, vx: -c.dir * rand(0.5, 1.5), vy: rand(0.3, 0.8), vz: 0,
+          g: 0, life: 0, max: 0.8, r: rand(0.2, 0.35), col: '203,213,225', grow: 1 });
+      } else c.v = Math.max(5, c.v - 18 * dt);
+      c.x += c.dir * c.v * dt;
+    }
+    if (!h.contact && c.dir * (c.x + c.dir * 2.1 - G.x) >= -0.2) {
+      h.contact = true; h.ct = h.t;
+      G.shake = 0.8; G.flash = 1;
+      G.vx = c.dir * 3.5; G.vy = 13;
+      popText('ドカーン!!', '#ef4444', 64);
+      for (let i = 0; i < 30; i++) {
+        G.parts.push({ x: G.x, z: G.z, y: rand(0.5, 1.5), vx: rand(-4, 4) + c.dir * 3, vy: rand(1, 6), vz: rand(-1, 1), g: 9,
+          life: 0, max: rand(0.6, 1.2), r: rand(0.04, 0.1), col: pick(['250,204,21', '248,113,113', '255,255,255']), grow: 0 });
+      }
+    }
+    if (h.contact) {
+      G.x += G.vx * dt; G.y += G.vy * dt; G.vy -= 5 * dt; G.rot += 14 * dt * c.dir;
+      if (G.phase === 'hit' && h.t - h.ct > 2.6) showGameOver();
+    }
+  }
+
+  function updateObjs(dt) {
+    for (const o of G.objs) {
+      if (o.kind === 'tcar') o.x += o.dir * o.v * dt;
+      else if (o.kind === 'bike') o.z += o.vz * dt;
+      else if (o.kind === 'pigeon') {
+        if (!o.fly && Math.abs(o.z - G.z) < 1.0 && Math.abs(o.x - G.x) < 2) {
+          o.fly = true; o.vy = rand(1.5, 3); o.vx = (o.x < G.x ? -1 : 1) * rand(1, 2.5); o.face = Math.sign(o.vx);
+        }
+        if (o.fly) { o.x += o.vx * dt; o.y += o.vy * dt; o.z += 0.5 * dt; }
+      }
+    }
+    G.objs = G.objs.filter(o =>
+      !(o.kind === 'tcar' && o.x > 16) &&
+      !(o.kind === 'bike' && o.z < camZ + 0.5) &&
+      !(o.kind === 'pigeon' && o.y > 5) &&
+      !(o.z < camZ + 0.3));
+  }
+
+  function updateCars(dt) {
+    for (const c of G.cars) {
+      if (c.state !== 'go') continue;
+      c.delay -= dt;
+      if (c.delay > 0) continue;
+      c.v = Math.min(14, c.v + 7 * dt);
+      c.x += c.dir * c.v * dt;
+    }
+  }
+
+  function updateParts(dt) {
+    for (const p of G.parts) {
+      p.life += dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      p.vy -= p.g * dt;
+    }
+    G.parts = G.parts.filter(p => p.life < p.max && p.y > -0.2);
+  }
+
+  // ================== 描画の道具 ==================
+  function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2); ctx.fill(); }
+  function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+  function quad(x1, z1, x2, z2) { // 地面の上の四角形
+    const zmin = camZ + 0.4;
+    if (z2 <= zmin) return;
+    z1 = Math.max(z1, zmin);
+    const a = proj(x1, z1), b = proj(x2, z1), c = proj(x2, z2), d = proj(x1, z2);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
+  }
+  function strokeText(txt, x, y, size, fill, stroke = '#0f172a', align = 'center') {
+    ctx.font = `900 ${size}px ${FONT}`;
+    ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = stroke; ctx.strokeText(txt, x, y);
+    ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+  }
+
+  // ================== 背景（道路・横断歩道） ==================
+  function drawGround() {
+    const L = G.L, zmin = camZ + 0.4;
+    // 空
+    const sky = ctx.createLinearGradient(0, 0, 0, HY + 40);
+    sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // 歩道（全体）
+    ctx.fillStyle = '#d6d3d1'; ctx.fillRect(0, HY, W, H - HY);
+
+    // ビル
+    const bz = L + 6, bp = proj(0, bz);
+    for (const b of G.buildings) {
+      const x1 = W / 2 + (b.x - camX) * bp.s, w = b.w * bp.s, top = bp.y - b.h * bp.s;
+      if (x1 > W || x1 + w < 0) continue;
+      ctx.fillStyle = b.col; ctx.fillRect(x1, top, w, bp.y - top);
+      ctx.fillStyle = 'rgba(15,23,42,.18)'; ctx.fillRect(x1 + w * 0.88, top, w * 0.12, bp.y - top);
+      ctx.fillStyle = 'rgba(30,58,138,.35)';
+      for (let yy = 1.2; yy < b.h - 0.6; yy += 1.6) {
+        for (let xx = 0.5; xx < b.w - 0.6; xx += 1.2) {
+          ctx.fillRect(x1 + xx * bp.s, bp.y - (yy + 0.9) * bp.s, 0.6 * bp.s, 0.8 * bp.s);
+        }
+      }
+    }
+    // 向こう側の歩道
+    ctx.fillStyle = '#e7e5e4'; ctx.fillRect(0, bp.y, W, gy(L) - bp.y);
+    ctx.strokeStyle = 'rgba(120,113,108,.35)'; ctx.lineWidth = 1;
+    for (let k = 1; k < 6; k++) { const y = gy(L + k); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // 道路
+    const roadTop = gy(L), roadBot = Math.min(H, gy(Math.max(0, zmin)));
+    ctx.fillStyle = '#475569'; ctx.fillRect(0, roadTop, W, roadBot - roadTop);
+    // 縁石
+    ctx.fillStyle = '#f5f5f4';
+    quad(-60, L - 0.05, 60, L + 0.25);
+    ctx.fillStyle = '#a8a29e';
+    quad(-60, L - 0.12, 60, L - 0.04);
+
+    // 手前の歩道のタイル（動きが分かるように）
+    if (zmin < 0) {
+      ctx.fillStyle = '#e7e5e4'; ctx.fillRect(0, gy(0), W, H - gy(0));
+      ctx.strokeStyle = 'rgba(120,113,108,.4)'; ctx.lineWidth = 1;
+      for (let z = Math.ceil(zmin); z < 0; z++) { const y = gy(z); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      for (let x = -12; x <= 12; x += 1.2) {
+        const a = proj(x, zmin), b = proj(x, 0);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.fillStyle = '#f5f5f4'; quad(-60, -0.25, 60, 0.05);
+      ctx.fillStyle = '#a8a29e'; quad(-60, 0.05, 60, 0.12);
+    }
+
+    // 車線の線
+    for (let k = 1; k < G.n; k++) {
+      const z = k * G.laneW;
+      if (z < zmin + 0.2) continue;
+      if (k === G.n / 2) {
+        ctx.fillStyle = '#facc15';
+        quad(-60, z - 0.2, -3.0, z - 0.08); quad(3.0, z - 0.2, 60, z - 0.08);
+        quad(-60, z + 0.08, -3.0, z + 0.2); quad(3.0, z + 0.08, 60, z + 0.2);
+      } else {
+        ctx.fillStyle = '#f1f5f9';
+        for (let x = -45; x < -3.0; x += 7) quad(x, z - 0.07, Math.min(x + 3, -3.0), z + 0.07);
+        for (let x = 3.0; x < 45; x += 7) quad(x, z - 0.07, x + 3, z + 0.07);
+      }
+    }
+    // 停止線
+    ctx.fillStyle = '#f8fafc';
+    quad(-4.3, 0.15, -3.8, L / 2 - 0.25);
+    quad(3.8, L / 2 + 0.25, 4.3, L - 0.15);
+
+    // 横断歩道（よこしま模様：白い帯を奥へ向かって並べる）
+    ctx.fillStyle = '#f8fafc';
+    const stripe = 0.5, gap = 0.5;
+    const cnt = Math.floor((L - 0.6 + gap) / (stripe + gap));
+    const z0 = (L - (cnt * (stripe + gap) - gap)) / 2; // 両端の余白をそろえる
+    for (let i = 0; i < cnt; i++) {
+      const z = z0 + i * (stripe + gap);
+      quad(-2.5, z, 2.5, z + stripe);
+    }
+  }
+
+  // ================== 物の描画 ==================
+  function drawCar(c) {
+    const p = proj(c.x, c.z);
+    if (p.x < -6 * p.s || p.x > W + 6 * p.s) return;
+    const s = p.s;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(s * c.dir, s);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ellipse(0, 0, 2.3, 0.14);
+    // 車体
+    ctx.fillStyle = c.color;
+    ctx.beginPath();
+    ctx.moveTo(-2.1, -0.35); ctx.lineTo(-2.15, -0.95); ctx.lineTo(-1.45, -1.02);
+    ctx.lineTo(-0.95, -1.55); ctx.lineTo(0.75, -1.55); ctx.lineTo(1.35, -1.02);
+    ctx.lineTo(2.05, -0.9); ctx.lineTo(2.15, -0.35); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.05; ctx.stroke();
+    // 窓
+    ctx.fillStyle = '#bae6fd';
+    ctx.beginPath(); ctx.moveTo(-1.25, -1.05); ctx.lineTo(-0.85, -1.45); ctx.lineTo(-0.1, -1.45); ctx.lineTo(-0.1, -1.05); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0.05, -1.05); ctx.lineTo(0.05, -1.45); ctx.lineTo(0.68, -1.45); ctx.lineTo(1.12, -1.05); ctx.closePath(); ctx.fill();
+    // ライト
+    ctx.fillStyle = '#fef08a'; rr(1.95, -0.85, 0.2, 0.18, 0.05);
+    ctx.fillStyle = '#dc2626'; rr(-2.15, -0.85, 0.14, 0.18, 0.04);
+    // タイヤ
+    for (const wx of [-1.35, 1.35]) {
+      ctx.fillStyle = '#111827'; circle(wx, -0.34, 0.34);
+      ctx.fillStyle = '#9ca3af'; circle(wx, -0.34, 0.15);
+    }
+    ctx.restore();
+  }
+
+  function drawPole() {
+    const p = proj(3.1, G.L + 0.6);
+    const s = p.s, st = lightState();
+    ctx.fillStyle = '#64748b'; ctx.fillRect(p.x - 0.05 * s, p.y - 2.7 * s, 0.1 * s, 2.7 * s);
+    ctx.fillStyle = '#1e293b'; rr(p.x - 0.24 * s, p.y - 3.6 * s, 0.48 * s, 0.9 * s, 0.06 * s);
+    ctx.fillStyle = st === 'red' ? '#ef4444' : '#450a0a'; circle(p.x, p.y - 3.38 * s, 0.15 * s);
+    ctx.fillStyle = st === 'green' ? '#22c55e' : '#052e16'; circle(p.x, p.y - 2.95 * s, 0.15 * s);
+  }
+
+  function drawStone(o) {
+    const p = proj(o.x, o.z), s = p.s;
+    ctx.fillStyle = '#6b7280'; ellipse(p.x, p.y - 0.05 * s, 0.14 * s, 0.08 * s);
+    ctx.fillStyle = '#9ca3af'; ellipse(p.x - 0.04 * s, p.y - 0.08 * s, 0.06 * s, 0.03 * s);
+  }
+
+  function drawPigeon(o) {
+    const p = proj(o.x, o.z, o.y), s = p.s;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s * o.face, s);
+    const peck = o.fly ? 0 : Math.max(0, Math.sin(G.realT * 8 + o.seed)) * 0.06;
+    ctx.fillStyle = '#64748b'; ellipse(0, -0.12, 0.14, 0.08);
+    ctx.fillStyle = '#334155'; ellipse(-0.14, -0.13, 0.06, 0.03);
+    ctx.fillStyle = '#475569'; circle(0.11, -0.2 + peck, 0.055);
+    ctx.fillStyle = '#f59e0b'; ellipse(0.17, -0.2 + peck, 0.03, 0.015);
+    if (o.fly) {
+      const f = Math.sin(G.realT * 30 + o.seed);
+      ctx.fillStyle = '#94a3b8';
+      ellipse(-0.02, -0.18 - f * 0.1, 0.17, 0.045);
+    } else {
+      ctx.strokeStyle = '#f97316'; ctx.lineWidth = 0.02;
+      ctx.beginPath(); ctx.moveTo(0, -0.05); ctx.lineTo(0, 0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBike(o) {
+    const p = proj(o.x, o.z), s = p.s;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ellipse(0, 0, 0.25, 0.06);
+    ctx.fillStyle = '#111827'; ellipse(0, -0.34, 0.05, 0.34);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.04;
+    ctx.beginPath(); ctx.moveTo(0, -0.34); ctx.lineTo(0, -0.98); ctx.moveTo(-0.3, -1.0); ctx.lineTo(0.3, -1.0); ctx.stroke();
+    // 乗っている人
+    ctx.fillStyle = '#1e3a8a'; rr(-0.2, -0.95, 0.12, 0.45, 0.05); rr(0.08, -0.95, 0.12, 0.45, 0.05);
+    ctx.fillStyle = '#2563eb'; rr(-0.22, -1.5, 0.44, 0.6, 0.1);
+    ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 0.09;
+    ctx.beginPath(); ctx.moveTo(-0.2, -1.4); ctx.lineTo(-0.28, -1.02); ctx.moveTo(0.2, -1.4); ctx.lineTo(0.28, -1.02); ctx.stroke();
+    ctx.fillStyle = SKIN; circle(0, -1.66, 0.13);
+    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -1.68, 0.15, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#111'; circle(-0.05, -1.63, 0.018); circle(0.05, -1.63, 0.018);
+    ctx.restore();
+  }
+
+  function drawPart(p) {
+    const q = proj(p.x, p.z, p.y);
+    const a = 1 - p.life / p.max;
+    const r = p.r * (1 + p.grow * p.life / p.max * 1.5) * q.s;
+    ctx.fillStyle = `rgba(${p.col},${(a * 0.8).toFixed(3)})`;
+    circle(q.x, q.y, Math.max(0.5, r));
+  }
+
+  // ================== 男の人（後ろ姿） ==================
+  function manPose() {
+    if (G.phase === 'hit' || G.phase === 'over') return G.hit.contact ? 'fly' : 'shock';
+    const a = G.active;
+    if (a) {
+      const e = G.t - a.t0;
+      if (a.type === 'stone' && e >= 0.25) return 'trip';
+      if (a.type === 'lace') return 'crouch';
+      if (a.type === 'car') return 'stand';
+    }
+    if (G.phase === 'finished' || G.phase === 'result') return G.z >= G.L + 1.19 ? 'win' : 'walk';
+    if (G.phase !== 'play') return 'stand';
+    return ['stand', 'walk', 'run', 'dash'][G.mode];
+  }
+
+  function drawMan() {
+    const p = proj(G.x, G.z, 0), s = p.s;
+    const pose = manPose();
+    // 影
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    const sh = 1 / (1 + G.y * 0.4);
+    ellipse(p.x, p.y, 0.34 * s * sh, 0.08 * s * sh);
+
+    ctx.save();
+    ctx.translate(p.x, p.y - G.y * s);
+    ctx.scale(s, s);
+    const sn = Math.sin(G.ph);
+    let lift = 0, arm = 0, bob = 0, lean = 0, bent = false, spread = 0;
+    if (pose === 'walk') { lift = 0.07; arm = 0.1; bob = 0.025; }
+    else if (pose === 'run') { lift = 0.17; arm = 0.2; bob = 0.06; lean = 0.06; bent = true; }
+    else if (pose === 'dash') { lift = 0.28; arm = 0.3; bob = 0.09; lean = 0.12; bent = true; spread = 0.1; }
+    else if (pose === 'fly') { lift = 0.15; }
+    ctx.translate(0, -Math.abs(sn) * bob);
+    if (pose === 'fly') { ctx.translate(0, -0.9); ctx.rotate(G.rot); ctx.translate(0, 0.9); }
+    if (pose === 'trip') ctx.scale(1.1, 0.42);
+    if (pose === 'crouch') ctx.scale(1, 0.68);
+    if (lean) ctx.scale(1, 1 - lean);
+
+    // 足
+    for (const side of [-1, 1]) {
+      const lf = pose === 'fly' ? (side > 0 ? 0.2 : 0) : Math.max(0, side * sn) * lift;
+      const lx = side * 0.11;
+      ctx.fillStyle = '#334155'; ctx.fillRect(lx - 0.075, -0.92, 0.15, 0.92 - lf - 0.06);
+      if (lf > 0.03 || pose === 'trip') { // 足の裏が見える
+        ctx.fillStyle = '#1f2937'; rr(lx - 0.085, -lf - 0.17, 0.17, 0.15, 0.04);
+        ctx.fillStyle = '#a16207'; rr(lx - 0.065, -lf - 0.15, 0.13, 0.1, 0.03);
+      } else {
+        ctx.fillStyle = '#111827'; rr(lx - 0.085, -0.09, 0.17, 0.09, 0.04);
+      }
+    }
+    // 胴体（白いワイシャツ）
+    ctx.fillStyle = '#f8fafc'; rr(-0.24, -1.52, 0.48, 0.66, 0.1);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.02; ctx.stroke();
+    ctx.strokeStyle = 'rgba(148,163,184,.6)';
+    ctx.beginPath(); ctx.moveTo(0, -1.45); ctx.lineTo(0, -0.95); ctx.stroke();
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(-0.24, -0.93, 0.48, 0.06);
+
+    // 腕
+    for (const side of [-1, 1]) {
+      const sw = -side * sn * arm;
+      const sx = side * 0.24, sy = -1.42;
+      let ex, ey, hx, hy;
+      if (pose === 'win') { ex = side * 0.36; ey = -1.65; hx = side * 0.42; hy = -1.95; }
+      else if (pose === 'shock' || pose === 'fly') { ex = side * 0.42; ey = -1.45; hx = side * 0.55; hy = -1.72; }
+      else if (pose === 'crouch') { ex = side * 0.3; ey = -1.0; hx = side * 0.16; hy = -0.3; }
+      else if (pose === 'trip') { ex = side * 0.4; ey = -1.6; hx = side * 0.5; hy = -1.9; }
+      else if (bent) { ex = side * (0.34 + spread); ey = -1.16 + sw * 0.4; hx = side * (0.3 + spread); hy = -1.32 - sw; }
+      else { ex = side * 0.3; ey = -1.18; hx = side * 0.31; hy = -0.95 - sw * 0.6; }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.14;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 0.1;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.fillStyle = SKIN; circle(hx, hy, 0.055);
+      // カバン
+      if (side === 1 && (pose === 'walk' || pose === 'stand' || pose === 'run' || pose === 'dash')) {
+        ctx.fillStyle = '#78350f'; rr(hx - 0.12, hy + 0.03, 0.24, 0.18, 0.03);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(hx - 0.02, hy + 0.08, 0.04, 0.03);
+      }
+    }
+    // 首と頭（後ろ頭）
+    ctx.fillStyle = SKIN; ctx.fillRect(-0.06, -1.6, 0.12, 0.1);
+    ellipse(-0.145, -1.68, 0.035, 0.05); ellipse(0.145, -1.68, 0.035, 0.05);
+    circle(0, -1.69, 0.14);
+    ctx.fillStyle = '#1f2937'; circle(0, -1.715, 0.14);
+    ctx.restore();
+
+    // ふきだし・エフェクト
+    const headY = p.y - (pose === 'trip' ? 0.8 : pose === 'crouch' ? 1.3 : 2.0) * s;
+    if (pose === 'shock') strokeText('!?', p.x + 0.3 * s, headY - 0.1 * s, Math.max(24, 0.5 * s), '#fde047');
+    if (G.active && G.active.type === 'car') strokeText('!', p.x + 0.25 * s, headY, Math.max(24, 0.5 * s), '#fde047');
+    if (pose === 'trip') {
+      for (let i = 0; i < 3; i++) {
+        const a = G.realT * 5 + i * 2.1;
+        strokeText('★', p.x + Math.cos(a) * 0.35 * s, headY + Math.sin(a) * 0.1 * s, Math.max(14, 0.22 * s), '#fde047');
+      }
+    }
+    if (pose === 'fly') G.hit.exitX = p.x;
+  }
+
+  // ================== HUD（画面上の表示） ==================
+  function drawPersonIcon(cx, cy, sz, walking, color) {
+    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round';
+    circle(cx, cy - sz * 0.36, sz * 0.12);
+    ctx.lineWidth = sz * 0.16;
+    ctx.beginPath(); ctx.moveTo(cx, cy - sz * 0.2); ctx.lineTo(cx, cy + sz * 0.1); ctx.stroke();
+    ctx.lineWidth = sz * 0.1;
+    ctx.beginPath();
+    if (walking) {
+      ctx.moveTo(cx, cy + sz * 0.08); ctx.lineTo(cx - sz * 0.2, cy + sz * 0.42);
+      ctx.moveTo(cx, cy + sz * 0.08); ctx.lineTo(cx + sz * 0.18, cy + sz * 0.42);
+      ctx.moveTo(cx, cy - sz * 0.15); ctx.lineTo(cx - sz * 0.2, cy + sz * 0.05);
+      ctx.moveTo(cx, cy - sz * 0.15); ctx.lineTo(cx + sz * 0.2, cy - sz * 0.02);
+    } else {
+      ctx.moveTo(cx - sz * 0.06, cy + sz * 0.08); ctx.lineTo(cx - sz * 0.06, cy + sz * 0.42);
+      ctx.moveTo(cx + sz * 0.06, cy + sz * 0.08); ctx.lineTo(cx + sz * 0.06, cy + sz * 0.42);
+      ctx.moveTo(cx - sz * 0.1, cy - sz * 0.15); ctx.lineTo(cx - sz * 0.14, cy + sz * 0.1);
+      ctx.moveTo(cx + sz * 0.1, cy - sz * 0.15); ctx.lineTo(cx + sz * 0.14, cy + sz * 0.1);
+    }
+    ctx.stroke();
+  }
+
+  function drawHUD() {
+    const st = lightState();
+    // 歩行者信号（左上）
+    const bx = 12, by = 12, bw = 56, bh = 104;
+    ctx.fillStyle = '#0f172a'; rr(bx - 3, by - 3, bw + 6, bh + 6, 12);
+    ctx.fillStyle = '#1e293b'; rr(bx, by, bw, bh, 10);
+    ctx.fillStyle = st === 'red' ? '#ef4444' : '#3f1d1d'; circle(bx + bw / 2, by + 28, 22);
+    drawPersonIcon(bx + bw / 2, by + 28, 34, false, st === 'red' ? '#fff1f2' : '#5b2a2a');
+    ctx.fillStyle = st === 'green' ? '#22c55e' : '#123322'; circle(bx + bw / 2, by + 76, 22);
+    drawPersonIcon(bx + bw / 2, by + 76, 34, true, st === 'green' ? '#f0fdf4' : '#1f4a33');
+    if (st === 'red') { ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 20; ctx.fillStyle = 'rgba(239,68,68,.25)'; circle(bx + bw / 2, by + 28, 24); ctx.shadowBlur = 0; }
+
+    // あと何m（右上）
+    const left = Math.max(0, G.L - G.z);
+    strokeText('あと', W - 118, 30, 15, '#fff', '#0f172a', 'right');
+    strokeText(left.toFixed(1), W - 34, 32, 34, left < 3 ? '#fde047' : '#fff', '#0f172a', 'right');
+    strokeText('m', W - 14, 36, 18, '#fff', '#0f172a', 'right');
+    // 進み具合のバー
+    const pw = 120, px = W - 14 - pw, py = 54;
+    ctx.fillStyle = 'rgba(15,23,42,.7)'; rr(px - 2, py - 2, pw + 4, 12, 6);
+    ctx.fillStyle = '#e2e8f0'; rr(px, py, pw, 8, 4);
+    ctx.fillStyle = '#22c55e'; rr(px, py, pw * clamp(G.z / G.L, 0, 1), 8, 4);
+
+    // 今のスピード（下）
+    if (G.phase === 'play' && G.mode > 0) {
+      const label = MODE_LABEL[G.mode];
+      const sz = G.mode === 3 ? 26 : 22;
+      const jig = G.mode === 3 ? Math.sin(G.realT * 50) * 1.5 : 0;
+      strokeText(label, W / 2 + jig, H - 28, sz, MODE_COLOR[G.mode]);
+    }
+    if (G.phase === 'play' && G.mode === 0) {
+      const a = 0.6 + 0.4 * Math.sin(G.realT * 6);
+      ctx.globalAlpha = a;
+      strokeText('▼「渡る」を押して出発！', W / 2, H - 28, 18, '#fff');
+      ctx.globalAlpha = 1;
+    }
+    if (G.phase === 'finished' && G.ff) strokeText('▶▶ 早送り中', W / 2, H - 28, 18, '#e0f2fe');
+
+    // スタート前の案内
+    if (G.phase === 'intro') {
+      ctx.fillStyle = 'rgba(15,23,42,.75)'; ctx.fillRect(0, H * 0.33, W, 110);
+      strokeText('今回の横断歩道', W / 2, H * 0.33 + 26, 18, '#e2e8f0');
+      strokeText(`${G.L.toFixed(1)} m`, W / 2, H * 0.33 + 66, 44, '#fde047');
+    }
+
+    // 大きな文字
+    if (G.pop && G.pop.t < 1.7) {
+      const t = G.pop.t;
+      const sc = t < 0.12 ? 0.4 + t / 0.12 * 0.8 : t < 0.22 ? 1.2 - (t - 0.12) * 2 : 1;
+      ctx.save();
+      ctx.globalAlpha = t > 1.3 ? Math.max(0, 1 - (t - 1.3) / 0.4) : 1;
+      ctx.translate(W / 2, H * 0.36);
+      ctx.scale(sc, sc);
+      const size = Math.min(G.pop.size, W / (G.pop.text.length * 0.95));
+      strokeText(G.pop.text, 0, 0, size, G.pop.color);
+      ctx.restore();
+    }
+
+    // お星さまになる
+    if (G.hit && G.hit.contact && G.hit.t - G.hit.ct > 1.3) {
+      const e = G.hit.t - G.hit.ct - 1.3;
+      const x = clamp(G.hit.exitX, 100, W - 100); // 信号・残り距離の表示に重ならない位置
+      const r = 12 + Math.sin(e * 20) * 5;
+      ctx.save(); ctx.translate(x, 110); ctx.rotate(e * 3);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 ? r * 0.4 : r;
+        const a = i * Math.PI / 5 - Math.PI / 2;
+        ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      strokeText('キラーン☆', x, 145, 22, '#fde047');
+    }
+  }
+
+  // 走っているときの集中線
+  function drawSpeedLines() {
+    const pose = manPose();
+    if (G.phase !== 'play' || (pose !== 'run' && pose !== 'dash')) return;
+    const count = pose === 'dash' ? 22 : 8;
+    const cx = W / 2, cy = HY + H * 0.1, R = Math.max(W, H);
+    ctx.strokeStyle = pose === 'dash' ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.3)';
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r1 = R * rand(0.38, 0.55), r2 = R * rand(0.7, 0.9);
+      ctx.lineWidth = rand(1, pose === 'dash' ? 4 : 2);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
+    }
+  }
+
+  // ================== 描画 ==================
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.save();
+    if (G.shake > 0) ctx.translate(rand(-1, 1) * 14 * G.shake, rand(-1, 1) * 14 * G.shake);
+    drawGround();
+
+    // 奥にあるものから順に描く
+    const list = [];
+    for (const c of G.cars) list.push({ z: c.z + 0.01, fn: () => drawCar(c) });
+    list.push({ z: G.L + 0.6, fn: drawPole });
+    for (const o of G.objs) {
+      if (o.kind === 'tcar') list.push({ z: o.z, fn: () => drawCar(o) });
+      else if (o.kind === 'stone') list.push({ z: o.z, fn: () => drawStone(o) });
+      else if (o.kind === 'pigeon') list.push({ z: o.z, fn: () => drawPigeon(o) });
+      else if (o.kind === 'bike') list.push({ z: o.z, fn: () => drawBike(o) });
+    }
+    for (const p of G.parts) list.push({ z: p.z - 0.02, fn: () => drawPart(p) });
+    list.push({ z: G.z, fn: drawMan });
+    list.filter(d => d.z - camZ > 0.5).sort((a, b) => b.z - a.z).forEach(d => d.fn());
+
+    drawSpeedLines();
+    ctx.restore();
+
+    if (G.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, G.flash)})`; ctx.fillRect(0, 0, W, H); }
+    if (G.phase !== 'title') drawHUD();
+  }
+
+  // ================== ループ ==================
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  newGame();
+  showBest();
+  setButtons();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

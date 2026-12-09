@@ -18,6 +18,16 @@
 
 window.GAMES = [
   {
+    id: "girigiri-crossing",
+    title: "ぎりぎり横断歩道",
+    emoji: "🚶",
+    description: "青信号が赤に変わる瞬間に、ぎりぎりで渡りきれ！",
+    controls: "タップ",
+    path: "games/girigiri-crossing/index.html",
+    color: "#f97316",
+    scoreLabel: "自己ベスト",
+  },
+  {
     id: "kan-marksheet",
     title: "勘でマークシート",
     emoji: "✏️",

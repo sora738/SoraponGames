@@ -1,0 +1,11 @@
+{
+  "name": "ぎりぎり横断歩道",
+  "short_name": "ぎりぎり横断歩道",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": []
+}

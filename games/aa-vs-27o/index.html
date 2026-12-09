@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AA vs 27o — 最悪のマッチアップをひっくり返せ</title>
+<meta name="claude:search" content="A Texas Hold'em mini-game where your fixed 2-7 offsuit faces a fixed pair of aces. Each round an item picker pops up to steer the flop, turn and river, with riskier items worth more points, plus paid redraws. Bright green poker table, four-color deck, flashy card deals, fireworks and a hand-ranking chart.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sunburst"></div>
+<div id="app">
+  <header class="topbar">
+    <div class="logo"><span class="logo-aa">AA</span><span class="logo-vs">vs</span><span class="logo-27">27o</span></div>
+    <ol class="phases" id="phases">
+      <li data-p="flop">FLOP</li>
+      <li data-p="turn">TURN</li>
+      <li data-p="river">RIVER</li>
+      <li data-p="showdown">SHOWDOWN</li>
+    </ol>
+    <div class="hud">
+      <div class="score-hud" id="scoreHud">
+        <div class="chip-icon"></div>
+        <div>
+          <div class="score-label">SCORE</div>
+          <div class="score-val" id="score">0</div>
+        </div>
+        <div class="score-best">BEST<br><span id="best">—</span></div>
+      </div>
+      <button class="btn-pill" id="btnHistory" data-en="History">履歴</button>
+      <button class="btn-pill" id="btnRanks" data-en="Hands">役一覧</button>
+      <button class="btn-pill" id="btnRules" data-en="Rules">ルール</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="table" id="table">
+      <section class="seat seat-cpu">
+        <div class="seat-label"><span class="avatar cpu">CPU</span><span class="seat-name" data-en="CPU AA">相手 AA</span><span class="lead" id="cpuLead"></span></div>
+        <div class="hole" id="cpuHole"></div>
+        <div class="hand-name" id="cpuHand">—</div>
+      </section>
+
+      <section class="board-area">
+        <div class="board-row">
+          <div class="deck-pile" id="deckPile"><div class="face back"></div><div class="face back"></div><div class="face back"></div><span id="deckCount">48</span></div>
+          <div class="board" id="board"></div>
+        </div>
+        <div class="eq" id="eq">
+          <div class="eq-head"><span data-en="&lt;span id=&quot;eqStage&quot;&gt;Preflop&lt;/span&gt; win odds"><span id="eqStage">プリフロップ時点</span>の勝率</span><small id="eqNote"></small></div>
+          <div class="eq-row">
+            <div class="eq-side eq-me"><span data-en="27o wins&lt;i class=&quot;eq-delta&quot; id=&quot;eqDelta&quot;&gt;&lt;/i&gt;">27o 勝ち<i class="eq-delta" id="eqDelta"></i></span><b id="eqMe">—</b></div>
+            <div class="eq-bar"><div class="eq-w" id="eqW"></div><div class="eq-t" id="eqT"></div><div class="eq-l" id="eqL"></div></div>
+            <div class="eq-side eq-cpu"><span data-en="AA wins">AA 勝ち</span><b id="eqCpu">—</b></div>
+          </div>
+          <div class="eq-foot"><span data-en="Tie &lt;b id=&quot;eqTie&quot;&gt;—&lt;/b&gt; (= game over)">引き分け <b id="eqTie">—</b>（＝ゲームオーバー）</span><span id="eqDeck"></span></div>
+        </div>
+      </section>
+
+      <section class="seat seat-me">
+        <div class="hand-name" id="meHand">—</div>
+        <div class="hole" id="meHole"></div>
+        <div class="seat-label"><span class="avatar me">YOU</span><span class="seat-name" data-en="You 27o">自分 27o</span><span class="lead" id="meLead"></span></div>
+      </section>
+    </div>
+    <div class="dock hidden" id="dock"></div>
+  </main>
+</div>
+
+<!-- アイテム選択（毎ラウンド出現） -->
+<div class="item-modal hidden" id="itemModal">
+  <div class="im-panel" id="imPanel"></div>
+  <button class="im-tab" id="imTab" data-en="▲ Pick an item">▲ アイテムを選ぶ</button>
+</div>
+
+<!-- タイトル画面 -->
+<div class="overlay title-overlay" id="titleOverlay">
+  <div class="title-card">
+    <div class="title-logo"><span class="logo-aa">AA</span><span class="logo-vs">vs</span><span class="logo-27">27o</span></div>
+    <p class="title-sub" data-en="Beat the best hand with the worst one!">最弱ハンドで、最強ハンドに勝て！</p>
+    <div class="matchup">
+      <div class="mu-side"><div class="mu-cards" id="muCpu"></div><div class="mu-label" data-en="CPU (best)">相手（最強）</div></div>
+      <div class="mu-vs">VS</div>
+      <div class="mu-side"><div class="mu-cards" id="muMe"></div><div class="mu-label" data-en="You (worst)">自分（最弱）</div></div>
+    </div>
+    <ol class="steps">
+      <li><span class="step-no">1</span><span data-en="Each round, &lt;b&gt;pick one item&lt;/b&gt; to control which cards come out">毎ラウンド<b>アイテムを1つ選んで</b>、場に出るカードを操作</span></li>
+      <li><span class="step-no">2</span><span data-en="&lt;b&gt;Beat AA at the showdown to win!&lt;/b&gt;&lt;br&gt;&lt;small&gt;A loss or a tie is game over&lt;/small&gt;">ショーダウンで <b>AA に勝てばクリア！</b><br><small>負け・引き分けはゲームオーバー</small></span></li>
+      <li><span class="step-no">3</span><span data-en="&lt;b&gt;The worse the item for you, the more points&lt;/b&gt;.&lt;br&gt;&lt;small&gt;Redrawing cards costs points&lt;/small&gt;"><b>不利なアイテムほど高得点</b>。<br><small>カードの引き直しは減点あり</small></span></li>
+    </ol>
+    <button class="btn-gold btn-start" id="btnStart">GAME START</button>
+    <div class="title-links">
+      <button class="btn-pill" id="titleRanks" data-en="Hand rankings">役の強さ表</button>
+      <button class="btn-pill" id="titleRules" data-en="Rules &amp; score table">詳しいルール・スコア表</button>
+    </div>
+  </div>
+</div>
+
+<!-- 役一覧モーダル -->
+<div class="overlay modal hidden" id="ranksModal">
+  <div class="modal-card">
+    <button class="modal-close" data-close aria-label="閉じる" data-en-label="Close">×</button>
+    <h2 data-en="Hand rankings &lt;small&gt;strongest at the top&lt;/small&gt;">役の強さ一覧 <small>上ほど強い</small></h2>
+    <div class="rank-table" data-ranks></div>
+    <p class="note" data-en="4-color deck: &lt;span class=&quot;suit-s&quot;&gt;♠ Spades = black&lt;/span&gt; / &lt;span class=&quot;suit-h&quot;&gt;♥ Hearts = red&lt;/span&gt; / &lt;span class=&quot;suit-d&quot;&gt;♦ Diamonds = blue&lt;/span&gt; / &lt;span class=&quot;suit-c&quot;&gt;♣ Clubs = green&lt;/span&gt;　A-2-3-4-5 is also a straight.">4色デッキ：<span class="suit-s">♠ スペード＝黒</span> / <span class="suit-h">♥ ハート＝赤</span> / <span class="suit-d">♦ ダイヤ＝青</span> / <span class="suit-c">♣ クラブ＝緑</span>　A-2-3-4-5 もストレートです。</p>
+  </div>
+</div>
+
+<!-- ルールモーダル -->
+<div class="overlay modal hidden" id="rulesModal">
+  <div class="modal-card wide">
+    <button class="modal-close" data-close aria-label="閉じる" data-en-label="Close">×</button>
+    <h2 data-en="Rules / Score table">ルール / スコア表</h2>
+    <div id="rulesBody"></div>
+  </div>
+</div>
+
+<!-- 履歴モーダル -->
+<div class="overlay modal hidden" id="historyModal">
+  <div class="modal-card">
+    <button class="modal-close" data-close aria-label="閉じる" data-en-label="Close">×</button>
+    <h2 data-en="Item history">アイテム履歴</h2>
+    <div id="historyBody"></div>
+  </div>
+</div>
+
+<!-- 終了画面 -->
+<div class="overlay end-overlay hidden" id="endOverlay">
+  <div class="end-card" id="endCard"></div>
+</div>
+
+<canvas id="fxCanvas"></canvas>
+<div id="fx"></div>
+<!-- ミニゲーム広場用（広場の自己ベスト一覧・「広場で開く」ボタン）。単体で使うときはこの1行を消す -->
+<script src="../common.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

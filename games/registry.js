@@ -23,6 +23,20 @@
 
 window.GAMES = [
   {
+    id: "aa-vs-27o",
+    title: "AA vs 27o",
+    title_en: "AA vs 27o",
+    emoji: "🃏",
+    description: "最弱ハンド27oで最強のAAに勝て！アイテムで場のカードを操作しよう。",
+    description_en: "Beat the mighty AA with the lowly 27o! Use items to control the board.",
+    controls: "タップ",
+    controls_en: "Tap",
+    path: "games/aa-vs-27o/index.html",
+    color: "#1fa85c",
+    scoreLabel: "自己ベスト",
+    scoreLabel_en: "Best",
+  },
+  {
     id: "girigiri-crossing",
     title: "ぎりぎり横断歩道",
     title_en: "Last-Second Crossing",

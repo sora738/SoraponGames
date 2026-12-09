@@ -27,6 +27,7 @@ window.GAMES = [
     title: "AA vs 27o",
     title_en: "AA vs 27o",
     emoji: "🃏",
+    icon: "games/aa-vs-27o/icon-192.png",
     description: "最弱ハンド27oで最強のAAに勝て！アイテムで場のカードを操作しよう。",
     description_en: "Beat the mighty AA with the lowly 27o! Use items to control the board.",
     controls: "タップ",

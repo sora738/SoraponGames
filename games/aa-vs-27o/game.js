@@ -905,7 +905,6 @@ function showEnd(result, cpu, me, newBest) {
   const plus = state.history.filter(h => h.delta > 0).reduce((a, h) => a + h.delta, 0);
   const minus = state.history.filter(h => h.delta < 0).reduce((a, h) => a + h.delta, 0);
   const tl = STAGES.filter(s => state.eqLog[s] !== undefined);
-  const timeline = tl.map((s, i) => `${i ? '<span class="tl-arrow">→</span>' : ''}<span class="tl-pt"><small>${s}</small><b>${pct(state.eqLog[s])}</b></span>`).join('');
   const vsRow = (tag, cls, e, res) => `
     <div class="ev-row ${res === 'WIN' ? 'winner' : ''}">
       <span class="ev-tag ${cls}">${tag}</span>
@@ -937,7 +936,6 @@ function showEnd(result, cpu, me, newBest) {
         ${vsRow('AA', 'cpu', cpu, resL)}
         ${vsRow('27o', 'me', me, resR)}
       </div>
-      <div class="end-tl"><div class="end-tl-h">${T('27o の勝率推移', '27o win odds over time')}</div><div class="tl">${timeline}</div></div>
       <div class="end-actions">
         <button class="btn-gold" id="btnAgain">${T('もう一度プレイ', 'Play again')}</button>
         <button class="btn-plain" id="btnTitle">${T('タイトルへ', 'Title')}</button>

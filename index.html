@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="そらぽんのゲームコーナー" />
+<meta name="apple-mobile-web-app-title" content="そらぽんGames" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
-<title>そらぽんのゲームコーナー</title>
+<title>そらぽんGames</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* ページ全体は固定して動かさない（上下にスライドする・引っ張ると伸びるのを防ぐ）。
@@ -48,7 +48,7 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   header { text-align: center; padding: 40px 16px 8px; }
-  header h1 { margin: 0; font-size: clamp(20px, 6.2vw, 40px); letter-spacing: 1px; white-space: nowrap;
+  header h1 { margin: 0; font-size: clamp(26px, 8vw, 40px); letter-spacing: 1px; white-space: nowrap;
     color: #ea580c; text-shadow: 0 2px 0 #fff, 0 4px 12px rgba(234, 88, 12, 0.25); }
   header p { margin: 8px 0 0; color: #64748b; }
   .search {
@@ -106,8 +106,8 @@
   .card .icon {
     grid-area: icon;
     align-self: center;
-    font-size: 44px;
-    width: 72px; height: 72px;
+    font-size: 56px;
+    width: 92px; height: 92px;
     display: grid; place-items: center;
     border-radius: 16px;
     background: color-mix(in srgb, var(--c) 25%, transparent);
@@ -143,7 +143,7 @@
     header { padding-top: 28px; }
     main { padding: 16px 12px 28px; gap: 10px; }
     .card { padding: 12px 14px; column-gap: 12px; }
-    .card .icon { font-size: 36px; width: 60px; height: 60px; border-radius: 14px; }
+    .card .icon { font-size: 48px; width: 80px; height: 80px; border-radius: 18px; }
     .card h2 { font-size: 16px; }
     .card .desc { font-size: 12px; }
   }
@@ -237,7 +237,7 @@
 <body>
   <div id="home">
   <header>
-    <h1>🎮 そらぽんのゲームコーナー</h1>
+    <h1>🎮 そらぽんGames</h1>
     <input class="search" id="search" type="search" placeholder="ゲームを検索…" />
   </header>
   <main id="grid"></main>
@@ -415,7 +415,7 @@
       if (current === g) return;
       current = g;
       playerTitle.textContent = `${g.emoji || "🎮"} ${g.title}`;
-      document.title = `${g.title} - そらぽんのゲームコーナー`;
+      document.title = `${g.title} - そらぽんGames`;
       loadFrame(g.path);
       player.classList.add("open");
       document.body.classList.add("playing");
@@ -431,7 +431,7 @@
       player.classList.remove("open");
       document.body.classList.remove("playing");
       loadFrame(null);
-      document.title = "そらぽんのゲームコーナー";
+      document.title = "そらぽんGames";
       closeMenu();
       render();
     }
@@ -467,7 +467,7 @@
     // スマホでは共有メニュー、PC ではクリップボードにコピー
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ title: current.title, text: `${current.title} - そらぽんのゲームコーナー`, url });
+        await navigator.share({ title: current.title, text: `${current.title} - そらぽんGames`, url });
         return;
       } catch (e) {
         if (e.name === "AbortError") return; // ユーザーがキャンセル

@@ -1,6 +1,6 @@
 {
-  "name": "そらぽんのゲームコーナー",
-  "short_name": "ゲームコーナー",
+  "name": "そらぽんGames",
+  "short_name": "そらぽんGames",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

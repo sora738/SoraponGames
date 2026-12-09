@@ -48,7 +48,7 @@
       else location.href = HUB_URL + "#" + encodeURIComponent(id);
     },
 
-    // 「そらぽんのゲームコーナーで開く」ボタンの表示・非表示（ゲームの画面と重なるときに使う）
+    // 「そらぽんGamesで開く」ボタンの表示・非表示（ゲームの画面と重なるときに使う）
     // 例: プレイ中は MiniGame.showHomeButton(false)、タイトル画面で MiniGame.showHomeButton(true)
     showHomeButton(show) {
       homeButtonVisible = show;
@@ -74,8 +74,8 @@
     const addButton = () => {
       const a = document.createElement("a");
       a.href = HUB_URL + (GAME_ID ? "#" + encodeURIComponent(GAME_ID) : "");
-      a.textContent = "🎮 そらぽんのゲームコーナーで開く";
-      a.title = "そらぽんのゲームコーナー（ほかのゲームもあるよ）";
+      a.textContent = "🎮 そらぽんGamesで開く";
+      a.title = "そらぽんGames（ほかのゲームもあるよ）";
       a.style.cssText = [
         "position:fixed", "z-index:9999",
         "top:max(10px, env(safe-area-inset-top))", "left:max(10px, env(safe-area-inset-left))",

@@ -63,6 +63,38 @@
   document.addEventListener("contextmenu", (e) => { if (!isInput(e.target)) e.preventDefault(); });
   document.addEventListener("selectstart", (e) => { if (!isInput(e.target)) e.preventDefault(); });
 
+  // 広場の中で開いたときの余白の調整（iPhone のホーム画面から開いたとき用）
+  // iPhone では iframe の中にも画面の上端（ノッチ）・下端（ホームバー）の余白の値
+  // env(safe-area-inset-*) が渡される。上は広場のバーが余白を取っているので二重になり、
+  // ゲームの上に余計な帯ができてしまう。そこで、ページ全体（html）を余白の分だけ
+  // 画面の外へ広げて、ゲームが取った余白を見えないところへ押し出す。
+  // 下はホームバーにかからないよう少しだけ残す。単体で開いたときは何もしない。
+  if (inHub) {
+    const KEEP_BOTTOM = 12; // 下に残す余白（px）
+    const fitSafeArea = () => {
+      const root = document.documentElement;
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;" +
+        "padding-top:env(safe-area-inset-top, 0px);padding-bottom:env(safe-area-inset-bottom, 0px)";
+      root.appendChild(probe);
+      const cs = getComputedStyle(probe);
+      const top = parseFloat(cs.paddingTop) || 0;
+      const bottom = Math.max(0, (parseFloat(cs.paddingBottom) || 0) - KEEP_BOTTOM);
+      probe.remove();
+      const s = root.style;
+      if (top || bottom) {
+        // transform を付けると、中の position:fixed の要素も html を基準に置かれる
+        s.position = "fixed"; s.left = "0"; s.right = "0";
+        s.top = -top + "px"; s.bottom = -bottom + "px";
+        s.height = "auto"; s.transform = "translateZ(0)";
+      } else {
+        ["position", "left", "right", "top", "bottom", "height", "transform"].forEach((k) => (s[k] = ""));
+      }
+    };
+    fitSafeArea();
+    window.addEventListener("resize", fitSafeArea);
+  }
+
   // ゲーム中に Esc を押したら広場に戻る
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && inHub) MiniGame.goHome();

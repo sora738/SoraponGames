@@ -421,7 +421,7 @@
         <h2>${escapeHtml(tr(g, "title"))}${g.draft ? ` <span class="draft-badge">${t("draft")}</span>` : ""}</h2>
         <div class="desc">${escapeHtml(tr(g, "description"))}</div>
         ${g.controls ? `<div class="controls">${t("controls")}: ${escapeHtml(tr(g, "controls"))}</div>` : ""}
-        <div class="best">${bestText(g)}</div>`;
+        ${g.noScore ? "" : `<div class="best">${bestText(g)}</div>`}`;
       grid.appendChild(card);
     }
   }

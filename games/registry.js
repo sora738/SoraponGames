@@ -16,12 +16,27 @@
 //     scoreLabel: "ハイスコア",
 //     scoreLabel_en: "High score",
 //     lowerIsBetter: false,               // 手数・タイムなど小さいほど良いなら true
+//     noScore: false,                     // 点数のないゲームなら true（カードに自己ベストを出さない）
 //   },
 //
 // _en の項目がないときは、English でも日本語のまま表示されます。
 // 上に追加したものほど一覧の上に表示されます。
 
 window.GAMES = [
+  {
+    id: "noguchi-guchi",
+    title: "野口英世の愚痴ひでーよ",
+    title_en: "Hideyo Noguchi Is Fed Up",
+    emoji: "💴",
+    icon: "games/noguchi-guchi/icon-192.png",
+    description: "千円札の人をタップすると、日頃の不満をぶちまける。愚痴は全部で1000種類。",
+    description_en: "Tap the man on the 1000-yen bill and he vents his complaints. 1,000 gripes in all (in Japanese).",
+    controls: "タップ",
+    controls_en: "Tap",
+    path: "games/noguchi-guchi/index.html",
+    color: "#c4302b",
+    noScore: true,
+  },
   {
     id: "aa-vs-27o",
     title: "AA vs 27o",
